@@ -335,7 +335,7 @@
 
   // ---------- landing: trending board + live printer ----------
   let trend = [];
-  const whoLabel = { dev: 'Dev', holders: 'Holders', shared: 'Fee split', traders: 'Traders' };
+  const whoLabel = { dev: 'Dev', holders: 'Holders', shared: 'Fee split', traders: 'Traders', other: 'Not pump.fun' };
   async function loadTrending() {
     try {
       const { data } = await getJSON('/api/trending');
@@ -347,7 +347,7 @@
         trend.map((c, i) => `<a class="brow" href="${linkFor(c.mint)}" data-ca="${esc(c.mint)}"><span class="rank">${i + 1}</span>
           <span class="coinc">${img(c.mint)}<span><span class="nm">${esc(c.name)}</span><span class="sym">$${esc(c.symbol)} · ${c.created ? ago(c.created) + ' old' : ''}</span></span></span>
           <span class="mc">${usd(c.mcapUsd)}</span>
-          <span class="fee${c.recipient === 'dev' && c.feeSol > 0 ? '' : ' dim'}">${c.recipient === 'shared' && !c.feeSol ? 'Split' : solFmt(c.feeSol, 2) + ' SOL'}<small>${c.feeUsd ? usd(c.feeUsd) : ''}</small></span>
+          <span class="fee${c.recipient === 'dev' && c.feeSol > 0 ? '' : ' dim'}">${c.recipient === 'other' ? 'n/a' : c.recipient === 'shared' && !c.feeSol ? 'Split' : solFmt(c.feeSol, 2) + ' SOL'}<small>${c.feeUsd ? usd(c.feeUsd) : ''}</small></span>
           <span class="who ${c.recipient}">${whoLabel[c.recipient] || 'Dev'}</span></a>`).join('');
       startFeed();
     } catch { $('#trend-note').textContent = "Couldn't load the trending board."; }
@@ -356,13 +356,15 @@
   function stopFeed() { clearTimeout(feedTimer); feedTimer = null; }
   function startFeed() {
     stopFeed();
-    const picks = trend.filter(c => c.recipient === 'dev' && c.feeSol > 0.5);
+    const paid = trend.filter(c => (c.recipient === 'dev' || c.recipient === 'holders') && c.feeSol > 0.5);
+    const picks = paid.filter(c => c.recipient === 'dev').concat(paid.filter(c => c.recipient === 'holders'));
+    $('.printer').hidden = !picks.length;
     const feed = $('#feed');
     if (!picks.length || document.body.classList.contains('has-result')) return;
     let i = 0;
     const show = () => {
       const c = picks[i++ % picks.length];
-      const r = { sub: `${c.name} · $${c.symbol}`, sub2: `CA ${short(c.mint)}`, lines: [['Market cap', usd(c.mcapUsd)], ['Age', c.created ? ago(c.created) : '?']], totalLabel: 'TO DEV', total: `${solFmt(c.feeSol, 2)} SOL`, usd: usd(c.feeUsd), foot: 'Tap to see the full receipt' };
+      const r = { sub: `${c.name} · $${c.symbol}`, sub2: `CA ${short(c.mint)}`, lines: [['Market cap', usd(c.mcapUsd)], ['Age', c.created ? ago(c.created) : '?']], totalLabel: c.recipient === 'holders' ? 'TO HOLDERS' : 'TO DEV', total: `${solFmt(c.feeSol, 2)} SOL`, usd: usd(c.feeUsd), foot: 'Tap to see the full receipt', stamp: c.recipient === 'holders' ? 'HOLDER REWARDS' : null, stampClass: 'blue' };
       const old = feed.querySelector('.receipt.in');
       if (old) { old.classList.add('out'); old.classList.remove('in'); setTimeout(() => old.remove(), 700); }
       feed.insertAdjacentHTML('beforeend', receiptHTML(r, 'a', `href="${linkFor(c.mint)}" data-ca="${esc(c.mint)}" tabindex="-1"`));

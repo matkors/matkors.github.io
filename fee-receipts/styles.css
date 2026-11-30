@@ -229,3 +229,4 @@ body.has-result #landing { display: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+.who.other { background: oklch(0.67 0.022 165 / 0.14); color: var(--muted); }
