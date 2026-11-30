@@ -37,10 +37,10 @@
     document.body.appendChild(t); setTimeout(() => t.remove(), 1800);
   }
   async function getJSON(path) {
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i < 3; i++) {
       const r = await fetch(API + path);
       const j = await r.json().catch(() => ({ error: 'Bad response from the server.' }));
-      if (r.status === 503 && i === 0) { await new Promise(s => setTimeout(s, 1200)); continue; }
+      if (r.status === 503 && i < 2) { await new Promise(s => setTimeout(s, 1200 * (i + 1) + Math.random() * 600)); continue; }
       return { ok: r.ok, status: r.status, data: j };
     }
   }
