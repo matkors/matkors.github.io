@@ -282,13 +282,17 @@
   function renderWallet(d) {
     const e = d.earnings, sc = d.scorecard, coins = (d.coins && d.coins.coins) || [];
     const top = d.topEarners || [];
+    // Fees from coins this wallet didn't launch (another wallet pointed their fees here), or launched coins outside the top 8
+    const listed = top.reduce((a, c) => a + c.earnedSol, 0), rest = Math.max(0, e.allCoinsSol - listed);
     const r = { sub: `Dev wallet ${short(d.wallet)}`, sub2: sc ? `${sc.launched} coin${sc.launched === 1 ? '' : 's'} launched` : '', file: d.wallet.slice(0, 6),
-      lines: top.slice(0, 5).map(c => [`${c.name}`, solFmt(c.earnedSol)]).concat(top.length > 5 ? [[`${top.length - 5} more`, solFmt(top.slice(5).reduce((a, c) => a + c.earnedSol, 0))]] : []),
+      lines: top.slice(0, 5).map(c => [`${c.name}`, solFmt(c.earnedSol)]).concat(top.length > 5 ? [[`${top.length - 5} more`, solFmt(top.slice(5).reduce((a, c) => a + c.earnedSol, 0))]] : [])
+        .concat(rest >= 0.01 ? [['Other coins', solFmt(rest)]] : []),
       totalLabel: 'ALL COINS', total: `${solFmt(e.allCoinsSol)} SOL`, usd: usd(e.allCoinsUsd), rows: e.unclaimedUsd > 1 ? [['Not cashed out yet', usd(e.unclaimedUsd)]] : [] };
     r.foot = `Printed ${printed()}<br><a href="${solscan(d.wallet)}" target="_blank" rel="noopener">Check it on Solscan</a>`;
     lastReceipt = r;
     const sub = [`About <strong>${usd(e.allCoinsUsd)}</strong> at today's SOL price.`];
     if (sc) sub.push(`It launched <strong>${sc.countIsMinimum ? 'at least ' : ''}${sc.launched.toLocaleString('en-US')}</strong> coin${sc.launched === 1 ? '' : 's'}${sc.sampled === sc.launched ? ` in ${sc.spanDays} day${sc.spanDays > 1 ? 's' : ''}` : ''}. ${sc.underTenK ? `${sc.underTenK} of the last ${sc.sampled} never passed $10k.` : ''}`);
+    if (rest > e.allCoinsSol * 0.5) sub.push(`Most of it (<strong>${solFmt(rest, 1)} SOL</strong>) came from coins it didn't launch: another wallet launched them and sent the fees here.`);
     if (d.cashOuts.length) sub.push(`It has cashed out ${d.cashOuts.length}${d.cashOuts.length >= 50 ? '+' : ''} time${d.cashOuts.length > 1 ? 's' : ''}.`);
     const stats = sc ? `<div class="stats"><div><b>${sc.launched.toLocaleString('en-US')}</b><span>Coins launched</span></div><div><b>${sc.graduated} of ${sc.sampled}</b><span>Graduated</span></div><div><b>${usd(sc.bestAthUsd)}</b><span>Best peak</span></div></div>` : '';
     const earned = Object.fromEntries(top.map(c => [c.mint, c.earnedSol]));
@@ -300,7 +304,7 @@
         <div class="actions"><a class="btn primary" target="_blank" rel="noopener" href="${esc(xUrl)}">Post on X</a><button type="button" class="btn" data-save>Save receipt image</button><button type="button" class="btn" data-share>Copy link</button></div></div>
         <div class="print">${receiptHTML(r)}</div></div>
       ${list.length ? `<section class="block" aria-labelledby="h-coins"><h3 id="h-coins">Coins this wallet launched</h3>
-        <div class="coins">${list.map((c, i) => `<a href="${linkFor(c.mint)}" data-ca="${esc(c.mint)}"${i >= 12 ? ' hidden' : ''}>${img(c.mint)}<span class="grow"><span class="nm">${esc(c.name)}</span><span class="meta">$${esc(c.symbol)} · peak ${usd(c.athMcapUsd)}</span></span>${earned[c.mint] ? `<span class="peak lime">${solFmt(earned[c.mint], 1)} SOL</span>` : `<span class="peak">${c.created ? ago(c.created) : ''}</span>`}</a>`).join('')}</div>
+        <div class="coins">${list.map((c, i) => `<a href="${linkFor(c.mint)}" data-ca="${esc(c.mint)}"${i >= 12 ? ' hidden' : ''}>${img(c.mint)}<span class="grow"><span class="nm">${esc(c.name)}</span><span class="meta">$${esc(c.symbol)} · peak ${usd(c.athMcapUsd)}</span></span>${earned[c.mint] ? `<span class="peak${earned[c.mint] >= 0.1 ? ' lime' : ''}">${solFmt(earned[c.mint])} SOL</span>` : `<span class="peak">${c.created ? ago(c.created) : ''}</span>`}</a>`).join('')}</div>
         ${list.length > 12 ? `<button type="button" class="btn more" data-more>Show all ${list.length}</button>` : ''}<p class="note">SOL figures are fees earned from that coin, shown for its biggest coins.</p></section>` : ''}`;
     out.hidden = false;
     document.title = `Dev wallet ${short(d.wallet)}: made ${solFmt(e.allCoinsSol, 1)} SOL · Fee Receipts`;
