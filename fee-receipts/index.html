@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fee Receipts: what did the dev make?</title>
+  <meta name="description" content="Paste a pump.fun coin address and see exactly how much its dev made in creator fees, who launched it, and where the money went. Free, no sign-up.">
+  <meta name="theme-color" content="#0c1f18">
+  <meta property="og:title" content="Fee Receipts: what did the dev make?">
+  <meta property="og:description" content="Paste any pump.fun CA. See exactly what the dev made from that one coin, checked against the chain.">
+  <meta property="og:image" content="https://matviykorsunskiy.me/fee-receipts/og.png">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://fee-receipts-api.dialbridge-booking-api.workers.dev" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&family=Fragment+Mono&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="bar">
+    <a class="wordmark" href="./" aria-label="Fee Receipts home"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M8 4h16v22l-2.67-1.8L18.67 26 16 24.2 13.33 26l-2.66-1.8L8 26z" fill="currentColor"/><path d="M11.5 10h9M11.5 14h9M11.5 18h5.5" stroke="var(--hero)" stroke-width="1.8"/></svg>Fee Receipts</a>
+    <nav class="bar-nav"><a href="#trending" data-scroll>Trending</a><a href="#how" data-scroll>How it works</a></nav>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="search" aria-labelledby="ask">
+      <div class="hero-in">
+        <div class="hero-copy">
+          <h1 id="ask" class="ask">What did the dev&nbsp;make?</h1>
+          <p class="lede">Paste any pump.fun coin address. See exactly what its dev made from that one coin, where the money went, and what else they launched.</p>
+          <form class="field" id="form" autocomplete="off">
+            <label class="sr" for="ca">Coin address (CA) or dev wallet</label>
+            <input id="ca" name="ca" type="text" inputmode="text" spellcheck="false" placeholder="Paste a CA or dev wallet" aria-describedby="hint err">
+            <button type="submit" id="go">Check dev</button>
+          </form>
+          <p class="err" id="err" role="alert" hidden></p>
+          <p class="hint" id="hint">Try <button type="button" class="ex" data-ca="93uamrbDerKbUh8MSjNF1wDtxYvEUD1CS9BcHn1apump">PumpMeme</button> <button type="button" class="ex" data-ca="6wypr7QfYzmN3aQ7JnCXLgBWCQZDJ2uGGHuw3Kq7pump">KarenBench</button> <button type="button" class="ex" data-ca="FDCNioVJS8GFRe332dQZJ5XX4Wxs6D9rwp4pb4uMpump">Tiktok Coin</button></p>
+          <p class="recent" id="recent" hidden></p>
+        </div>
+        <div class="printer" aria-hidden="true">
+          <div class="slot"><span class="led"></span><span class="slot-label" id="slot-label">Live from pump.fun</span></div>
+          <div class="feed" id="feed"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="result" class="result" aria-live="polite" hidden></section>
+
+    <div id="landing">
+      <section class="trending" id="trending" aria-labelledby="h-trend">
+        <div class="wrap">
+          <div class="sec-head">
+            <h2 id="h-trend">Trending right now. Who's getting paid?</h2>
+            <p class="sec-note" id="trend-note">Loading pump.fun's trending board…</p>
+          </div>
+          <div class="board" id="board"></div>
+        </div>
+      </section>
+
+      <section class="how" id="how" aria-labelledby="h-how">
+        <div class="wrap">
+          <h2 id="h-how">Every number has a receipt.</h2>
+          <ol class="steps">
+            <li><span class="n">1</span><h3>Find who gets paid</h3><p>We read the coin's account on Solana itself. It names the wallet that collects this coin's trading fees, even when that isn't the wallet that launched it.</p></li>
+            <li><span class="n">2</span><h3>Count this coin only</h3><p>A dev's fee wallet often collects from dozens of coins. We count the fees from the one you pasted, using pump.fun's own fee records.</p></li>
+            <li><span class="n">3</span><h3>Check it against the chain</h3><p>We recounted every trade on Solana for the coins we tested. PumpMeme: 200.893396 SOL across 252,703 trades. Same number, to the last decimal.</p></li>
+          </ol>
+          <div class="flags-demo">
+            <h3>And we tell you when something's off</h3>
+            <ul class="flags">
+              <li>The dev bought a big slice of supply in the same transaction that created the coin.</li>
+              <li>Other wallets bought in that same transaction (a bundled launch).</li>
+              <li>The launch wallet is a serial launcher, and most of its coins died.</li>
+              <li>Fees go to a different wallet than the launcher, or to holders instead of the dev.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <p>Fee Receipts is free and needs no wallet connection. Data from pump.fun and Solana. Not financial advice. Charts by <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView</a>.</p>
+    </div>
+  </footer>
+</body>
+</html>
