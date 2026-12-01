@@ -789,3 +789,38 @@ body::after { content: ''; position: fixed; inset: 0; z-index: 60; pointer-event
 .bars .b { max-width: none; }
 .day { grid-template-columns: 92px minmax(0, 1fr) auto; } .day span { white-space: nowrap; }
 .kpi b.sky, .kpi b.dim, .pc-val b.dim { background: none; padding: 0; }
+
+/* ---------- results v9: full-width rows that always balance; the chart is the hero ---------- */
+.dash2 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.dash2 > .card, .dash2 > .pair { grid-column: 1 / -1 !important; grid-row: auto !important; }
+.c-earn2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 28px; align-items: center; padding: 28px !important; background: radial-gradient(60% 120% at 10% 0%, oklch(0.86 0.16 162 / 0.09), transparent 70%), var(--panel); }
+.c-earn2 .kpi b { font-size: clamp(44px, 6vw, 76px); }
+.c-earn2 .stats { margin: 0; grid-template-columns: 1fr; gap: 8px; }
+.c-earn2 .stat { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 16px; }
+.c-earn2 .stat b { font-size: 20px; order: 2; } .c-earn2 .stat span { font-size: 13px; order: 1; }
+.c-chart .ch-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.c-chart .ch-head h3 { margin: 0; }
+.c-chart .legend { margin: 0; }
+.dash2 #chart { height: clamp(320px, 44vw, 480px); }
+.fgrid { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.pair { display: grid; gap: 16px; align-items: stretch; }
+.pair.two { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+.pair > .card { padding: 24px; min-width: 0; display: flex; flex-direction: column; }
+.pair h3 { margin: 0 0 4px; font-size: 16px; font-weight: 600; }
+.pair .days, .pair .bars { margin-top: 18px; padding-top: 0; }
+.pair .bars { height: 150px; }
+.c-track .track { margin: 0; padding: 0; background: none; border: 0; }
+.c-track .track h3 { margin-bottom: 12px; }
+.c-track .tr-r { padding: 10px 0; font-size: 14px; }
+@media (max-width: 960px) {
+  .c-earn2 { grid-template-columns: 1fr; gap: 18px; }
+  .c-earn2 .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .c-earn2 .stat { display: block; } .c-earn2 .stat b { font-size: 16px; }
+  .pair.two { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .c-earn2 { padding: 18px !important; }
+  .c-earn2 .kpi b { font-size: 44px; }
+  .dash2 #chart { height: 280px; }
+  .pair > .card { padding: 18px; }
+}

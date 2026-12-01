@@ -172,7 +172,7 @@
 
   const sev = { devbuy: 'red', bundle: 'red', bundlers: 'red', serial: 'amber', devbag: 'amber', top10: 'amber', split: 'sky', mode: 'sky', shared: 'amber' };
 
-  const track = sl => sl ? `<div class="track"><div class="tr-h">Launch wallet's track record</div>
+  const track = sl => sl ? `<div class="track"><h3>Launch wallet's track record</h3>
       <div class="tr-r"><span>Coins launched</span><b>${sl.countIsMinimum ? '' : ''}${sl.launched.toLocaleString('en-US')}${sl.countIsMinimum ? '+' : ''}</b></div>
       <div class="tr-r"><span>Graduated</span><b>${sl.graduated} of the last ${sl.sampled}</b></div>
       <div class="tr-r"><span>Never passed $10k</span><b>${sl.underTenK} of ${sl.sampled}</b></div>
@@ -243,13 +243,21 @@
     const list = (d.devHistory?.launcher?.coins || []).filter(c => c.mint !== d.mint).sort((a, b) => (b.created || 0) - (a.created || 0));
     const coins = list.length ? `<div class="card c-coins"><h3>More from this launch wallet <span class="count">${list.length}</span></h3><div class="tiles">${list.map((c, i) => `<a class="ctile" href="${linkFor(c.mint)}" data-ca="${esc(c.mint)}"${i >= LIM ? ' hidden' : ''}>${img(c.mint)}<span class="g"><span class="nm">${esc(c.name)}</span><span class="meta">peak ${usd(c.athMcapUsd)}<span class="age"> · ${c.created ? ago(c.created) : ''}</span></span></span></a>`).join('')}</div>${list.length > LIM ? `<button type="button" class="btn more" data-more>Show all ${list.length}</button>` : ''}</div>` : '';
 
-    out.innerHTML = `<div class="dash">
+    // Layout (rows that always fill the width): header / earnings strip / big chart / flags grid / fees + track record / flow / coins
+    const days = rcp === 'dev' ? barsHTML(e.daily) : '';
+    const tr = track(sl);
+    const pair = (days ? `<div class="card c-days"><h3>Fees per day</h3>${days}</div>` : '') + (tr ? `<div class="card c-track">${tr}</div>` : '');
+    const pairCls = days && tr ? 'two' : 'one';
+    out.innerHTML = `<div class="dash dash2">
       <div class="card c-head">${img(d.mint, 'ci')}<div><div class="c-title">${esc(d.name)}<span class="sym">$${esc(d.symbol)}</span></div><div class="c-tags">${tags}</div></div><div class="c-links">${links}</div></div>
-      <div class="card c-earn"><div class="label">${label}</div><div class="kpi"><b class="${cls}">${value}</b>${usdLine ? `<span>≈ ${usdLine}</span>` : ''}</div><p class="say">${say.join(' ')}</p>
-        ${rcp === 'dev' ? barsHTML(e.daily) : ''}
-        <div class="actions"><a class="btn primary" target="_blank" rel="noopener" href="${esc(xUrl)}">Post on X</a><button type="button" class="btn" data-save>Share image</button><button type="button" class="btn" data-share>Copy link</button></div></div>
-      <div class="card c-flags"><h3>Red flags <span class="count">${ws.length}</span></h3>${flags}${stats}${track(sl)}</div>
-      <div class="card c-chart"><h3>Market cap</h3><div id="chart" role="img" aria-label="Market cap chart for ${esc(d.name)}"></div>${cashIn.length && rcp === 'dev' ? '<div class="legend"><span><i></i>Fee wallet cashed out (can include fees from its other coins)</span></div>' : ''}</div>
+      <div class="card c-earn2">
+        <div class="ce-main"><div class="label">${label}</div><div class="kpi"><b class="${cls}">${value}</b>${usdLine ? `<span>≈ ${usdLine}</span>` : ''}</div><p class="say">${say.join(' ')}</p>
+          <div class="actions"><a class="btn primary" target="_blank" rel="noopener" href="${esc(xUrl)}">Post on X</a><button type="button" class="btn" data-save>Share image</button><button type="button" class="btn" data-share>Copy link</button></div></div>
+        ${stats}
+      </div>
+      <div class="card c-chart"><div class="ch-head"><h3>Market cap</h3>${cashIn.length && rcp === 'dev' ? '<div class="legend"><span><i></i>Fee wallet cashed out (can include its other coins)</span></div>' : ''}</div><div id="chart" role="img" aria-label="Market cap chart for ${esc(d.name)}"></div></div>
+      <div class="card c-flags2"><h3>Red flags <span class="count">${ws.length}</span></h3>${ws.length ? `<ul class="flags fgrid">${ws.map(w => `<li class="flag ${sev[w.id] || 'amber'}">${esc(w.text)}</li>`).join('')}</ul>` : '<div class="clean">No red flags found in the launch or holders.</div>'}</div>
+      ${pair ? `<div class="pair ${pairCls}">${pair}</div>` : ''}
       ${flow}${coins}</div>`;
     out.hidden = false;
     document.title = `${d.name}: ${rcp === 'dev' ? `dev made ${solFmt(e.thisCoinSol, 2)} SOL` : 'who gets the fees'} · DevBag`;
