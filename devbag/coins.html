@@ -15,14 +15,19 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://fee-receipts-api.dialbridge-booking-api.workers.dev" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=17">
-  <script src="coins.js?v=4" defer></script>
+  <link rel="stylesheet" href="styles.css?v=18">
+  <script src="coins.js?v=5" defer></script>
 </head>
 <body class="coins-page">
   <div class="glow" aria-hidden="true"></div>
-  <header class="nav">
+  <header class="nav" id="nav">
     <a class="brand" href="./" aria-label="DevBag home"><img class="logo" src="logo.svg" alt="" width="34" height="34">DevBag</a>
-    <nav class="nav-links"><a href="./#trending">Trending</a><a href="coins.html" aria-current="page">Coins</a><a href="./#how">How it works</a></nav>
+    <nav class="capsule" aria-label="Main">
+      <a class="cap-coins on" href="coins.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7M10 17h4v3h-4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg><span>Coins</span><span class="cap-n" id="cap-n">300+</span></a>
+      <a class="cap-l" href="./#trending">Trending</a>
+      <a class="cap-l" href="./#features">Features</a>
+      <a class="cap-l" href="./#how">How it works</a>
+    </nav>
     <a class="nav-cta" href="./">Check a coin</a>
   </header>
 

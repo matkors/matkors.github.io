@@ -58,7 +58,7 @@
       $('#more').hidden = state.offset >= d.total;
       $('#count').textContent = d.total ? `${state.offset.toLocaleString('en-US')} of ${d.total.toLocaleString('en-US')} coins` : '';
       const s = d.stats || {};
-      countTo($('#st-n'), s.n || 0); countTo($('#st-sol'), Math.round(s.devsol || 0)); countTo($('#st-today'), s.today || 0);
+      countTo($('#st-n'), s.n || 0); if (s.n) $('#cap-n').textContent = s.n.toLocaleString('en-US'); countTo($('#st-sol'), Math.round(s.devsol || 0)); countTo($('#st-today'), s.today || 0);
     } catch (e) {
       if (id === reqId) $('#rows').innerHTML = `<p class="ex-empty">The list didn't load. Refresh in a moment.</p>`;
     } finally { if (id === reqId) busy = false; }
@@ -79,5 +79,6 @@
   $('#exq').addEventListener('input', e => { clearTimeout(t); t = setTimeout(() => { state.q = e.target.value.trim(); pushUrl(); load(false); }, 280); });
   $('#exf').addEventListener('submit', e => { e.preventDefault(); clearTimeout(t); state.q = $('#exq').value.trim(); pushUrl(); load(false); });
   $('#more').addEventListener('click', () => load(true));
+  addEventListener('scroll', () => $('#nav').classList.toggle('scrolled', scrollY > 8), { passive: true });
   sync(); load(false);
 })();

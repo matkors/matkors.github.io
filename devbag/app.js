@@ -340,6 +340,9 @@
     document.querySelectorAll('.tile, .verify').forEach(el => io.observe(el));
   } else document.querySelectorAll('.tile').forEach(el => el.classList.add('in'));
 
+  fetch(API + '/api/explore?limit=10').then(r => r.json()).then(d => { const n = d && d.stats && d.stats.n; if (n) $('#cap-n').textContent = n.toLocaleString('en-US'); }).catch(() => {});
+  addEventListener('scroll', () => $('#nav').classList.toggle('scrolled', scrollY > 8), { passive: true });
+
   // ---------- boot ----------
   showRecent();
   loadTrending();
