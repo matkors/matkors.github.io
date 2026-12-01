@@ -139,6 +139,8 @@
     const ex = e.target.closest('[data-ca]');
     if (ex && !e.metaKey && !e.ctrlKey) { e.preventDefault(); input.value = ex.dataset.ca; run(ex.dataset.ca); return; }
     if (e.target.closest('[data-share]')) navigator.clipboard.writeText(location.href).then(() => toast('Link copied'));
+    const wb = e.target.closest('[data-watch]');
+    if (wb) { toggleWatch(wb); return; }
     if (e.target.closest('[data-save]')) saveImage();
     const px = e.target.closest('[data-post]');
     if (px) postX(px.dataset.post);
@@ -181,6 +183,38 @@
     const el = $('#recent'), list = getRecent();
     el.hidden = !list.length;
     el.innerHTML = list.length ? `<span>Recent</span>${list.map(x => `<button type="button" data-ca="${esc(x.ca)}">${esc(x.name || short(x.ca))}</button>`).join('')}` : '';
+  }
+
+  // ---------- watchlist (saved on this device; moves to accounts later) ----------
+  const WK = 'devbag_watch';
+  const getWatch = () => { try { return JSON.parse(localStorage.getItem(WK)) || []; } catch { return []; } };
+  const setWatch = l => { try { localStorage.setItem(WK, JSON.stringify(l.slice(0, 30))); } catch {} };
+  const isWatched = m => getWatch().some(x => x.mint === m);
+  const STAR = on => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
+  const watchBtn = d => `<button type="button" class="btn watch${isWatched(d.mint) ? ' on' : ''}" data-watch="${esc(d.mint)}" data-wname="${esc(d.name)}" data-wsym="${esc(d.symbol)}" aria-pressed="${isWatched(d.mint)}">${STAR(isWatched(d.mint))}<span>${isWatched(d.mint) ? 'Watching' : 'Watch'}</span></button>`;
+  function toggleWatch(btn) {
+    const m = btn.dataset.watch, l = getWatch(), on = !l.some(x => x.mint === m);
+    setWatch(on ? [{ mint: m, name: btn.dataset.wname, symbol: btn.dataset.wsym, at: Date.now() }, ...l] : l.filter(x => x.mint !== m));
+    btn.classList.toggle('on', on); btn.setAttribute('aria-pressed', on); btn.innerHTML = `${STAR(on)}<span>${on ? 'Watching' : 'Watch'}</span>`;
+    toast(on ? 'Added to your watchlist. It shows on the home page.' : 'Removed from your watchlist.');
+    showWatch();
+  }
+  async function showWatch() {
+    const el = $('#watch'); if (!el) return;
+    const l = getWatch();
+    if (!l.length) { el.hidden = true; el.innerHTML = ''; return; }
+    const base = new Map(l.map(x => [x.mint, x]));
+    const row = (x, c) => {
+      const delta = c && c.prev_sol != null ? c.fee_sol - c.prev_sol : null, who = c && c.recipient === 'holders' ? 'holders got' : 'dev made';
+      return `<a class="wc" href="${linkFor(x.mint)}" data-ca="${esc(x.mint)}">${img(x.mint, 'av')}<span class="wc-t"><b>${esc(x.name || short(x.mint))}</b><em>${c ? `${usd(c.mcap_usd)} mcap` : `$${esc(x.symbol || '')}`}</em></span>${c && c.fee_sol > 0 ? `<span class="wc-v"><b class="${c.recipient === 'holders' ? 'hold' : ''}">${solFmt(c.fee_sol, c.fee_sol >= 100 ? 0 : 1)} SOL</b><em>${delta > 0.05 ? `+${solFmt(delta, delta >= 100 ? 0 : 1)} today` : who}</em></span>` : ''}</a>`;
+    };
+    el.hidden = false;
+    el.innerHTML = `<div class="wl-h">${STAR(true)}<span>Watching</span><small>${l.length}</small></div><div class="wl-row">${l.map(x => row(x, null)).join('')}</div>`;
+    try {
+      const { data } = await getJSON(`/api/watch?m=${l.map(x => x.mint).join(',')}`);
+      const by = new Map((data.coins || []).map(c => [c.mint, c]));
+      el.querySelector('.wl-row').innerHTML = l.map(x => row(x, by.get(x.mint))).join('');
+    } catch {}
   }
 
   // ---------- lookup ----------
@@ -270,6 +304,7 @@
       `<a class="btn" href="https://x.com/search?q=${esc(d.mint)}&f=live" target="_blank" rel="noopener" title="See who is posting this coin on X">Search on X</a>`,
       `<button type="button" class="btn" data-copy="${esc(d.mint)}">Copy CA</button>`,
     ].filter(Boolean).join('');
+    const linksAll = watchBtn(d) + links;
     const tags = [d.launchedAt ? `<span class="tag">Launched ${dayY(d.launchedAt)}</span>` : '', `<span class="tag ${d.graduated ? 'mint' : ''}">${d.graduated ? 'Graduated' : 'On the bonding curve'}</span>`, devState(d) && devState(d).sold ? '<span class="tag red">Dev sold</span>' : ''].join('');
 
     // KPI
@@ -338,7 +373,7 @@
     const pair = (days ? `<div class="card c-days"><h3>Fees per day</h3>${days}</div>` : '') + (tr ? `<div class="card c-track">${tr}</div>` : '');
     const pairCls = days && tr ? 'two' : 'one';
     out.innerHTML = `<div class="dash dash2">
-      <div class="card c-head">${img(d.mint, 'ci')}<div><div class="c-title">${esc(d.name)}<span class="sym">$${esc(d.symbol)}</span></div><div class="c-tags">${tags}</div></div><div class="c-links">${links}</div></div>
+      <div class="card c-head">${img(d.mint, 'ci')}<div><div class="c-title">${esc(d.name)}<span class="sym">$${esc(d.symbol)}</span></div><div class="c-tags">${tags}</div></div><div class="c-links">${linksAll}</div></div>
       <div class="card c-earn2">
         <div class="ce-main"><div class="label">${label}</div><div class="kpi"><b class="${cls}">${value}</b>${usdLine ? `<span>≈ ${usdLine}</span>` : ''}</div><p class="say">${say.join(' ')}</p>
           <div class="actions"><button type="button" class="btn primary" data-post="${esc(xUrl)}">Post on X</button><button type="button" class="btn" data-save>Share image</button><button type="button" class="btn" data-share>Copy link</button></div></div>
@@ -506,7 +541,7 @@
   if (film && 'IntersectionObserver' in window) new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { if (!film.src) film.load(); film.play().catch(() => {}); } else film.pause(); }), { threshold: 0.35 }).observe(film);
 
   // ---------- boot ----------
-  showRecent();
+  showRecent(); showWatch();
   loadTrending();
   setInterval(() => { if (!document.hidden && !document.body.classList.contains('has-result')) loadTrending(); }, 120000);
   const v = $('#demo');
