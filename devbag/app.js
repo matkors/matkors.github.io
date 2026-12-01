@@ -69,7 +69,7 @@
     fit(s.title, '700 #px Sora', 40, 520 - x + 64); g.fillStyle = INK; g.fillText(s.title, x, 156);
     g.fillStyle = MUTED; g.font = '500 20px "JetBrains Mono"'; g.fillText(s.sub, x, 188);
     // the number
-    const hasChart = s.chart && s.chart.length > 2, colW = hasChart ? 560 : W - 128;
+    const hasChart = s.chart && s.chart.length > 2, hasBars = !hasChart && s.bars && s.bars.length > 1, colW = hasChart || hasBars ? 560 : W - 128;
     g.fillStyle = MUTED; g.font = '500 24px Sora'; g.fillText(s.label, 64, 286);
     fit(s.value, '600 #px "JetBrains Mono"', 104, colW); g.fillStyle = s.color || MINT; g.fillText(s.value, 60, 384);
     g.fillStyle = '#c9cddb'; g.font = '500 30px "JetBrains Mono"'; g.fillText(s.usd || '', 64, 436);
@@ -92,6 +92,19 @@
       g.fillStyle = INK; g.beginPath(); g.arc(tx, ty, 5, 0, Math.PI * 2); g.fill();
       g.font = '500 15px "JetBrains Mono"'; g.fillStyle = MUTED; g.textAlign = tx > px + pw - 120 ? 'right' : tx < px + 120 ? 'left' : 'center'; g.fillText('PEAK', tx, Math.max(py + 66, ty - 14)); g.textAlign = 'left';
       g.fillStyle = MINT; g.beginPath(); g.arc(ex, ey, 7, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#0b0d14'; g.lineWidth = 3; g.stroke();
+    }
+    if (hasBars) {
+      const px = 668, py = 128, pw = 468, ph = 336, bars = s.bars.slice(0, 5), mx = Math.max(...bars.map(b => b[1]), 0.0001);
+      rrect(g, px, py, pw, ph, 22); g.fillStyle = 'rgba(255,255,255,0.03)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,0.08)'; g.lineWidth = 1; g.stroke();
+      g.fillStyle = MUTED; g.font = '500 18px Sora'; g.fillText('Where the fees came from', px + 24, py + 40);
+      const step = Math.min(56, (ph - 80) / bars.length);
+      bars.forEach(([n, v], k) => {
+        const y = py + 78 + k * step;
+        g.font = '500 17px Sora'; g.fillStyle = INK; let nm = n; while (g.measureText(nm).width > 250 && nm.length > 4) nm = nm.slice(0, -2); if (nm !== n) nm += '…'; g.fillText(nm, px + 24, y);
+        g.font = '600 17px "JetBrains Mono"'; g.fillStyle = MINT; g.textAlign = 'right'; g.fillText(solFmt(v, v >= 100 ? 0 : 1) + ' SOL', px + pw - 24, y); g.textAlign = 'left';
+        rrect(g, px + 24, y + 10, pw - 48, 8, 4); g.fillStyle = 'rgba(255,255,255,0.06)'; g.fill();
+        rrect(g, px + 24, y + 10, Math.max(8, (pw - 48) * v / mx), 8, 4); g.fillStyle = MINT; g.fill();
+      });
     }
     // stat chips
     const chips = (s.chips || []).slice(0, 4); let cxp = 64;
@@ -403,16 +416,23 @@
     const flags = sc ? [sc.launched >= 10 ? { c: 'amber', t: `Serial launcher: ${sc.launched.toLocaleString('en-US')} coins${sc.sampled === sc.launched ? ` in ${sc.spanDays} days` : ''}.` } : null, sc.underTenK ? { c: 'amber', t: `${sc.underTenK} of the last ${sc.sampled} coins never passed $10k.` } : null, sc.graduated ? { c: 'sky', t: `${sc.graduated} of the last ${sc.sampled} graduated.` } : null].filter(Boolean) : [];
     const list = coins.slice().sort((a, b) => (b.created || 0) - (a.created || 0));
     const earned = Object.fromEntries(top.map(c => [c.mint, c.earnedSol]));
-    out.innerHTML = `<div class="dash">
-      <div class="card c-head"><span class="ph ci" style="width:60px;height:60px"></span><div><div class="c-title">Dev wallet<span class="sym">${short(d.wallet)}</span></div><div class="c-tags"><span class="tag">pump.fun creator</span>${e.unclaimedUsd > 1 ? `<span class="tag mint">${usd(e.unclaimedUsd)} not cashed out yet</span>` : ''}</div></div>
+    const hue = [...d.wallet].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 360, 7);
+    const avatar = `<span class="ci wav" style="--h1:${hue};--h2:${(hue + 70) % 360}" aria-hidden="true"></span>`;
+    const tiles = [sc && ['Coins launched', `${sc.countIsMinimum ? 'at least ' : ''}${sc.launched.toLocaleString('en-US')}`], sc && ['Graduated', `${sc.graduated} of ${sc.sampled}`], sc && ['Best peak', usd(sc.bestAthUsd)],
+      ['Not cashed out yet', e.unclaimedUsd > 1 ? usd(e.unclaimedUsd) : '$0'], d.cashOuts.length && ['Cash-outs', `${d.cashOuts.length}${d.cashOuts.length >= 50 ? '+' : ''}`]].filter(Boolean).slice(0, 4);
+    out.innerHTML = `<div class="dash dash2">
+      <div class="card c-head">${avatar}<div><div class="c-title">Dev wallet<span class="sym">${short(d.wallet)}</span></div><div class="c-tags"><span class="tag">pump.fun creator</span>${e.unclaimedUsd > 1 ? `<span class="tag mint">${usd(e.unclaimedUsd)} not cashed out yet</span>` : ''}</div></div>
         <div class="c-links"><button type="button" class="btn" data-copy="${esc(d.wallet)}">Copy address</button><a class="btn" href="${solscan(d.wallet)}" target="_blank" rel="noopener">Solscan</a></div></div>
-      <div class="card c-earn"><div class="label">Earned in creator fees, all coins</div><div class="kpi"><b>${solFmt(e.allCoinsSol, 2)} SOL</b><span>≈ ${usd(e.allCoinsUsd)}</span></div><p class="say">${say.join(' ')}</p>
-        <div class="flags" style="margin-top:20px">${rows.map(([n, v, m]) => `<div style="display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:12px;align-items:center"><div><div style="font-size:13px;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(n)}</div><div style="height:8px;border-radius:4px;background:oklch(1 0 0 / 0.06)"><div style="height:100%;width:${Math.max(1.5, (v / maxE) * 100)}%;border-radius:4px;background:var(--mint)"></div></div></div><div style="text-align:right;font:500 14px var(--mono)">${solFmt(v)} SOL</div></div>`).join('')}</div>
-        <div class="actions"><button type="button" class="btn primary" data-post="${esc(xUrl)}">Post on X</button><button type="button" class="btn" data-save>Share image</button><button type="button" class="btn" data-share>Copy link</button></div></div>
-      <div class="card c-flags"><h3>Track record</h3>${flags.length ? `<ul class="flags">${flags.map(f => `<li class="flag ${f.c}">${esc(f.t)}</li>`).join('')}</ul>` : '<div class="clean">Nothing unusual in its launch history.</div>'}
-        ${sc ? `<div class="stats"><div class="stat"><b>${sc.launched.toLocaleString('en-US')}</b><span>Coins</span></div><div class="stat"><b>${sc.graduated}/${sc.sampled}</b><span>Graduated</span></div><div class="stat"><b>${usd(sc.bestAthUsd)}</b><span>Best peak</span></div></div>` : ''}</div>
+      <div class="card c-earn2">
+        <div class="ce-main"><div class="label">Earned in creator fees, all coins</div><div class="kpi"><b>${solFmt(e.allCoinsSol, 2)} SOL</b><span>≈ ${usd(e.allCoinsUsd)}</span></div><p class="say">${say.join(' ')}</p>
+          <div class="actions"><button type="button" class="btn primary" data-post="${esc(xUrl)}">Post on X</button><button type="button" class="btn" data-save>Share image</button><button type="button" class="btn" data-share>Copy link</button></div></div>
+        <div class="stats">${tiles.map(([k, v]) => `<div class="stat"><b>${v}</b><span>${k}</span></div>`).join('')}</div>
+      </div>
+      ${rows.length ? `<div class="card c-src"><h3>Where the fees came from</h3><div class="erows">${rows.map(([n, v, m]) => `${m ? `<a class="er" href="${linkFor(m)}" data-ca="${esc(m)}">${img(m, 'av')}` : `<div class="er"><span class="ph av"></span>`}<span class="er-n">${esc(n)}</span><i><b style="width:${Math.max(1.5, (v / maxE) * 100).toFixed(1)}%"></b></i><em>${solFmt(v)} SOL</em>${m ? '</a>' : '</div>'}`).join('')}</div></div>` : ''}
+      ${flags.length ? `<div class="card c-flags2"><h3>Track record</h3><ul class="flags fgrid">${flags.map(f => `<li class="flag ${f.c}">${esc(f.t)}</li>`).join('')}</ul></div>` : ''}
       ${list.length ? `<div class="card c-coins"><h3>Coins this wallet launched <span class="count">${list.length}</span></h3><div class="tiles">${list.map((c, i) => `<a class="ctile" href="${linkFor(c.mint)}" data-ca="${esc(c.mint)}"${i >= LIM ? ' hidden' : ''}>${img(c.mint)}<span class="g"><span class="nm">${esc(c.name)}</span><span class="meta${earned[c.mint] >= 0.1 ? ' pos' : ''}">${earned[c.mint] ? `${solFmt(earned[c.mint])} SOL earned` : `peak ${usd(c.athMcapUsd)}`}</span></span></a>`).join('')}</div>${list.length > LIM ? `<button type="button" class="btn more" data-more>Show all ${list.length}</button>` : ''}</div>` : ''}
     </div>`;
+    share.bars = rows.slice(0, 5).map(([n, v]) => [n, v]);
     out.hidden = false;
     document.title = `Dev wallet ${short(d.wallet)}: made ${solFmt(e.allCoinsSol, 1)} SOL · DevBag`;
   }
