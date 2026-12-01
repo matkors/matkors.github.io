@@ -38,7 +38,7 @@
       <span class="num">${usd(c.mcap_usd)}</span>
       <span class="num">${usd(c.ath_usd)}</span>
       <span class="num whob c-${c.recipient}">${who[c.recipient] || ''}</span>
-      <span class="earn"><span class="bar" aria-hidden="true"></span>${earned}<small>${c.fee_usd > 0 ? usd(c.fee_usd) : ''}<span class="m-only c-${c.recipient}">${c.fee_usd > 0 ? ' · ' : ''}${who[c.recipient] || ''}</span></small></span></a>`;
+      <span class="earn">${earned}<small>${c.fee_usd > 0 ? usd(c.fee_usd) : ''}<span class="m-only c-${c.recipient}">${c.fee_usd > 0 ? ' · ' : ''}${who[c.recipient] || ''}</span></small><span class="trk ${c.recipient === 'holders' ? 'hold' : ''}" aria-hidden="true"><i style="width:${pct.toFixed(1)}%"></i></span></span></a>`;
   }
   async function load(append) {
     if (busy && append) return;

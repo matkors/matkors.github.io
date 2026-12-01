@@ -698,3 +698,20 @@ body::after { content: ''; position: fixed; inset: 0; z-index: 60; pointer-event
 /* the price line lives on the sides only: faded out behind the headline + search */
 .hero-line { opacity: .38; top: 170px; -webkit-mask-image: radial-gradient(ellipse 34% 75% at 50% 45%, transparent 55%, #000 95%), linear-gradient(180deg, #000 50%, transparent); -webkit-mask-composite: source-in; mask-image: radial-gradient(ellipse 34% 75% at 50% 45%, transparent 55%, #000 95%), linear-gradient(180deg, #000 50%, transparent); mask-composite: intersect; }
 @media (max-width: 640px) { .hero-line { opacity: .3; -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 40%, transparent 90%); mask-image: linear-gradient(180deg, transparent 0%, #000 40%, transparent 90%); top: 380px; height: 260px; } }
+/* hero line: full width on any screen, soft fades on every side, no filled block */
+.hero-line { width: 100vw; max-width: none; left: 50%; }
+.hero-line path:not(.hl-path) { display: none; }
+@media (min-width: 641px) {
+  .hero-line { -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 18%, #000 82%, transparent 100%), radial-gradient(ellipse 30% 80% at 50% 45%, transparent 55%, #000 95%), linear-gradient(180deg, #000 45%, transparent 95%);
+    -webkit-mask-composite: source-in, source-in; mask-image: linear-gradient(90deg, transparent 0%, #000 18%, #000 82%, transparent 100%), radial-gradient(ellipse 30% 80% at 50% 45%, transparent 55%, #000 95%), linear-gradient(180deg, #000 45%, transparent 95%); mask-composite: intersect; }
+}
+/* earnings: slim track under the number, glowing fill sized to the earnings (anchored right, like the numbers) */
+.r2 .earn .bar { display: none; }
+.r2 .trk { display: block; position: relative; height: 4px; margin: 7px 0 0 auto; width: 100%; max-width: 150px; border-radius: 4px; background: oklch(1 0 0 / .07); overflow: hidden; }
+.r2 .trk i { position: absolute; right: 0; top: 0; bottom: 0; border-radius: 4px; background: linear-gradient(90deg, oklch(0.86 0.16 162 / .25), var(--mint)); box-shadow: 0 0 12px oklch(0.86 0.16 162 / .6); transform-origin: right; animation: trkIn .9s var(--ease) both; }
+.r2 .trk.hold i { background: linear-gradient(90deg, oklch(0.8 0.1 232 / .25), var(--sky)); box-shadow: 0 0 12px oklch(0.8 0.1 232 / .55); }
+@keyframes trkIn { from { transform: scaleX(0); } }
+.r2.m1 .trk i { background: linear-gradient(90deg, rgba(255,200,80,.3), #ffd36b); box-shadow: 0 0 14px rgba(255,200,80,.6); }
+@media (max-width: 640px) { .r2 .trk { max-width: 110px; margin-top: 5px; } }
+/* feature tile coin pictures: rounded square, never cropped */
+.t-head img { border-radius: 12px; object-fit: cover; }
