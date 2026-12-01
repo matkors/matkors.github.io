@@ -160,7 +160,12 @@
     if (!daily || !daily.length) return '';
     const ds = daily.slice().sort((a, b) => a.day.localeCompare(b.day)).slice(-30);
     const tot = ds.reduce((a, d) => a + d.sol, 0) || 1, max = Math.max(...ds.map(d => d.sol));
-    if (ds.length < 3) return `<div class="days" role="img" aria-label="Fees per day">${ds.map(d => `<div class="day"><span>${dayS(d.day + 'T00:00:00Z')}</span><i><b style="width:${Math.max(2, d.sol / max * 100)}%"></b></i><em>${solFmt(d.sol)} SOL · ${Math.round(d.sol / tot * 100)}%</em></div>`).join('')}</div>`;
+    if (ds.length <= 8) {
+      // tiny days (under 1% of the total) fold into one row so the real story stays readable
+      const big = ds.filter(d => d.sol / tot >= 0.01), small = ds.filter(d => d.sol / tot < 0.01), sSum = small.reduce((a, d) => a + d.sol, 0);
+      const row = (label, v) => `<div class="day"><span>${label}</span><i><b style="width:${Math.max(2, v / max * 100)}%"></b></i><em>${solFmt(v)} SOL · ${v / tot < 0.01 ? '<1' : Math.round(v / tot * 100)}%</em></div>`;
+      return `<div class="days" role="img" aria-label="Fees per day">${big.map(d => row(dayS(d.day + 'T00:00:00Z'), d.sol)).join('')}${small.length ? row(`${small.length} other day${small.length > 1 ? 's' : ''}`, sSum) : ''}</div>`;
+    }
     const bars = ds.map((d, i) => `<div class="b" style="--h:${Math.max(3, (d.sol / max) * 100)}%;--i:${i}" data-tip="${dayS(d.day + 'T00:00:00Z')}: ${solFmt(d.sol)} SOL"></div>`).join('');
     return `<div class="bars" role="img" aria-label="Fees earned per day">${bars}</div><div class="bars-x"><span>${dayS(ds[0].day + 'T00:00:00Z')}</span><span>Fees per day</span><span>${dayS(ds[ds.length - 1].day + 'T00:00:00Z')}</span></div>`;
   }
@@ -199,6 +204,7 @@
       if (e.allCoinsSol > e.thisCoinSol * 1.05) say.push(`That fee wallet has made <strong>${solFmt(e.allCoinsSol, 0)} SOL</strong> across all its coins.`);
       if (!say.length) say.push(`From ${(e.daily || []).length} day${(e.daily || []).length === 1 ? '' : 's'} of trading fees.`);
     }
+    if (e.otherToken && rcp !== 'none') say.push('These fees were paid out in another token, shown at their value in SOL today.');
     share = { title: d.name, sub: `$${d.symbol} · ${short(d.mint)}`, image: imgUrl(d.mint), label, value, usd: usdLine ? `≈ ${usdLine}` : '', color: cls === 'sky' ? '#8cc8ff' : cls === 'dim' ? '#f4f5fa' : '#5ef0b0', file: d.symbol };
     const xText = rcp === 'dev' || rcp === 'shared' ? `The dev of $${d.symbol} made ${solFmt(e.thisCoinSol, 2)} SOL (${usd(e.thisCoinUsd)}) in creator fees from this coin.` : rcp === 'holders' ? `$${d.symbol} pays its fees to holders, not the dev.` : `What did the dev of $${d.symbol} make?`;
     const xUrl = `https://x.com/intent/post?text=${encodeURIComponent(xText)}&url=${encodeURIComponent(location.origin + linkFor(d.mint))}`;

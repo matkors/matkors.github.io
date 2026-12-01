@@ -778,3 +778,14 @@ body::after { content: ''; position: fixed; inset: 0; z-index: 60; pointer-event
   .lp-chart { min-height: 190px; }
   .lp-foot a { font-size: 13px; }
 }
+/* results: flags run down the right side, the chart fills the space under the earnings (no empty gap) */
+@media (min-width: 961px) {
+  .dash { grid-auto-flow: row dense; }
+  .c-flags { grid-column: 8 / -1; grid-row: span 2; }
+  .c-earn { grid-column: 1 / 8; }
+  .c-chart { grid-column: 1 / 8; }
+  .c-chart #chart { height: 300px; }
+}
+.bars .b { max-width: none; }
+.day { grid-template-columns: 92px minmax(0, 1fr) auto; } .day span { white-space: nowrap; }
+.kpi b.sky, .kpi b.dim, .pc-val b.dim { background: none; padding: 0; }
