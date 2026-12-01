@@ -187,6 +187,8 @@
       s.telegram && safeUrl(s.telegram) && `<a class="btn" href="${esc(safeUrl(s.telegram))}" target="_blank" rel="noopener">Telegram</a>`,
       s.website && safeUrl(s.website) && `<a class="btn" href="${esc(safeUrl(s.website))}" target="_blank" rel="noopener">Website</a>`,
       `<a class="btn" href="https://pump.fun/coin/${esc(d.mint)}" target="_blank" rel="noopener">pump.fun</a>`,
+      `<a class="btn" href="https://dexscreener.com/solana/${esc(d.mint)}" target="_blank" rel="noopener">Dexscreener</a>`,
+      `<a class="btn" href="https://x.com/search?q=${esc(d.mint)}&f=live" target="_blank" rel="noopener" title="See who is posting this coin on X">Search on X</a>`,
       `<button type="button" class="btn" data-copy="${esc(d.mint)}">Copy CA</button>`,
     ].filter(Boolean).join('');
     const tags = [d.launchedAt ? `<span class="tag">Launched ${dayY(d.launchedAt)}</span>` : '', `<span class="tag ${d.graduated ? 'mint' : ''}">${d.graduated ? 'Graduated' : 'On the bonding curve'}</span>`].join('');
@@ -213,7 +215,9 @@
     const ws = d.warnings || [];
     const flags = ws.length ? `<ul class="flags">${ws.map(w => `<li class="flag ${sev[w.id] || 'amber'}">${esc(w.text)}</li>`).join('')}</ul>` : `<div class="clean">No red flags found in the launch or holders.</div>`;
     const h = d.holders || {};
-    const stats = `<div class="stats"><div class="stat"><b>${usd(d.market.mcapUsd)}</b><span>Market cap</span></div><div class="stat"><b>${usd(d.market.athMcapUsd)}</b><span>Peak</span></div><div class="stat"><b>${h.total ? h.total.toLocaleString('en-US') : '?'}</b><span>Holders</span></div></div>`;
+    const mc = d.market.mcapUsd || 0, ath = Math.max(d.market.athMcapUsd || 0, mc), off = ath > 0 ? Math.round((1 - mc / ath) * 100) : 0;
+    const pk = ath > 0 ? `<div class="stat peakbar"><div class="pb-top"><span>Market cap</span><b>${usd(mc)}</b></div><div class="pb-track" role="img" aria-label="Market cap is ${off}% below its peak"><i style="width:${Math.max(1.5, mc / ath * 100).toFixed(1)}%"></i></div><div class="pb-foot"><span>${off <= 2 ? 'At its peak right now' : `${off}% below its peak`}</span><span>Peak ${usd(ath)}</span></div></div>` : `<div class="stat"><b>${usd(mc)}</b><span>Market cap</span></div>`;
+    const stats = `<div class="stats">${pk}<div class="stat"><b>${h.total ? h.total.toLocaleString('en-US') : '?'}</b><span>Holders</span></div></div>`;
 
     // Money flow
     const sl = d.scorecard?.launcher, sr = d.scorecard?.feeReceiver;
@@ -255,7 +259,7 @@
           <div class="actions"><a class="btn primary" target="_blank" rel="noopener" href="${esc(xUrl)}">Post on X</a><button type="button" class="btn" data-save>Share image</button><button type="button" class="btn" data-share>Copy link</button></div></div>
         ${stats}
       </div>
-      <div class="card c-chart"><div class="ch-head"><h3>Market cap</h3>${cashIn.length && rcp === 'dev' ? '<div class="legend"><span><i></i>Fee wallet cashed out (can include its other coins)</span></div>' : ''}</div><div id="chart" role="img" aria-label="Market cap chart for ${esc(d.name)}"></div></div>
+      <div class="card c-chart"><div class="ch-head"><h3>Market cap</h3>${cashIn.length && rcp === 'dev' ? '<div class="legend"><span><i></i>Fee wallet cashed out (can include its other coins)</span></div>' : ''}</div><div id="chart" role="img" aria-label="Market cap chart for ${esc(d.name)}"></div>${d.market.burnedPct ? `<p class="note ch-note">${d.market.burnedPct}% of the supply was burned, so the chart uses today's supply. pump.fun's peak (${usd(d.market.athMcapUsd)}) uses the full 1B supply.</p>` : ''}</div>
       <div class="card c-flags2"><h3>Red flags <span class="count">${ws.length}</span></h3>${ws.length ? `<ul class="flags fgrid">${ws.map(w => `<li class="flag ${sev[w.id] || 'amber'}">${esc(w.text)}</li>`).join('')}</ul>` : '<div class="clean">No red flags found in the launch or holders.</div>'}</div>
       ${pair ? `<div class="pair ${pairCls}">${pair}</div>` : ''}
       ${flow}${coins}</div>`;
@@ -309,6 +313,9 @@
     const series = chart.addAreaSeries({ lineColor: 'rgb(94, 240, 176)', topColor: 'rgba(94, 240, 176, 0.25)', bottomColor: 'rgba(94, 240, 176, 0)', lineWidth: 2, priceFormat: { type: 'custom', formatter: v => usd(v), minMove: 1 } });
     // Hourly closes, then one last point at "now" with pump.fun's live market cap (the hourly close can be up to an hour old)
     const pts = bars.map(b => ({ time: Math.floor(b.t / 1000), value: b.c * 1e9 }));
+    // the real peak is an intraday high: draw that one candle at its high so the line reaches the true top
+    let hi = 0; bars.forEach((b, i) => { if ((b.h || 0) > (bars[hi].h || 0)) hi = i; });
+    if (bars[hi].h > bars[hi].c) pts[hi].value = bars[hi].h * 1e9;
     const nowS = Math.floor(Date.now() / 1000);
     if (d.market && d.market.mcapUsd > 0 && nowS > pts[pts.length - 1].time + 60) pts.push({ time: nowS, value: d.market.mcapUsd });
     series.setData(pts);
@@ -317,6 +324,9 @@
     const nearest = ms => { const s = ms / 1000; let best = pts[0].time, dist = Infinity; for (const p of pts) { const dd = Math.abs(p.time - s); if (dd < dist) { dist = dd; best = p.time; } } return best; };
     const markers = cashIn.filter(c => c.t >= first && c.t <= last).map(c => ({ time: nearest(c.t), position: 'inBar', color: 'rgb(240, 196, 110)', shape: 'circle', size: 1 }))
       .filter(m => !seen.has(m.time) && seen.add(m.time)).sort((a, b) => a.time - b.time);
+    let top = pts[0]; for (const p of pts) if (p.value > top.value) top = p;
+    if (pts.length > 8 && top !== pts[pts.length - 1]) markers.push({ time: top.time, position: 'aboveBar', color: 'rgb(200, 205, 222)', shape: 'arrowDown', size: 0.6, text: 'Peak' });
+    markers.sort((a, b) => a.time - b.time);
     if (markers.length) series.setMarkers(markers);
     chart.timeScale().fitContent();
   }

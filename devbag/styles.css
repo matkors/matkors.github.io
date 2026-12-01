@@ -824,3 +824,28 @@ body::after { content: ''; position: fixed; inset: 0; z-index: 60; pointer-event
   .dash2 #chart { height: 280px; }
   .pair > .card { padding: 18px; }
 }
+
+/* ---------- v10: market cap vs peak bar, chart peak label ---------- */
+.c-earn2 .stat.peakbar { display: block; padding: 16px; }
+.pb-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.pb-top span { font-size: 13px; color: var(--faint); }
+.pb-top b { font: 600 20px var(--mono); }
+.pb-track { height: 8px; margin: 12px 0 10px; border-radius: 6px; background: oklch(1 0 0 / .06); overflow: hidden; }
+.pb-track i { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, oklch(0.86 0.16 162 / .45), var(--mint)); transform-origin: left; animation: trkIn .9s var(--ease) both; }
+.pb-foot { display: flex; justify-content: space-between; gap: 12px; font: 12px var(--mono); color: var(--faint); }
+@media (max-width: 960px) {
+  .c-earn2 .stats { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+  .c-earn2 .stat.peakbar { grid-column: auto; }
+}
+@media (max-width: 420px) {
+  .c-earn2 .stats { grid-template-columns: 1fr; }
+  .c-earn2 .stat:not(.peakbar) { display: flex; justify-content: space-between; align-items: baseline; }
+  .c-earn2 .stat:not(.peakbar) b { order: 2; }
+}
+
+.ch-note { margin: 10px 0 0; font-size: 13px; color: var(--faint); }
+@media (max-width: 640px) {
+  .c-head .c-links { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: -18px; padding-right: 18px; -webkit-mask: linear-gradient(90deg, #000 85%, transparent); mask: linear-gradient(90deg, #000 85%, transparent); }
+  .c-head .c-links::-webkit-scrollbar { display: none; }
+  .c-head .c-links .btn { flex: none; }
+}
