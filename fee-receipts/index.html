@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Fee Receipts: what did the dev make?</title>
-  <meta name="description" content="Paste a pump.fun coin address and see exactly how much its dev made in creator fees, who launched it, and where the money went. Free, no sign-up.">
-  <meta name="theme-color" content="#0c1f18">
-  <meta property="og:title" content="Fee Receipts: what did the dev make?">
+  <title>Fee Receipts: see what the dev made</title>
+  <meta name="description" content="Paste any pump.fun coin address. See exactly how much the dev made in creator fees, where the money went, and every red flag. Free, no wallet needed.">
+  <meta name="theme-color" content="#0b0d14">
+  <meta property="og:title" content="Fee Receipts: see what the dev made">
   <meta property="og:description" content="Paste any pump.fun CA. See exactly what the dev made from that one coin, checked against the chain.">
   <meta property="og:image" content="https://matviykorsunskiy.me/fee-receipts/og.png">
   <meta property="og:type" content="website">
@@ -15,35 +15,45 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://fee-receipts-api.dialbridge-booking-api.workers.dev" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&family=Fragment+Mono&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=4">
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=5">
   <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js" defer></script>
-  <script src="app.js?v=4" defer></script>
+  <script src="app.js?v=5" defer></script>
 </head>
 <body>
-  <header class="bar">
-    <a class="wordmark" href="./" aria-label="Fee Receipts home"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M8 4h16v22l-2.67-1.8L18.67 26 16 24.2 13.33 26l-2.66-1.8L8 26z" fill="currentColor"/><path d="M11.5 10h9M11.5 14h9M11.5 18h5.5" stroke="var(--hero)" stroke-width="1.8"/></svg>Fee Receipts</a>
-    <nav class="bar-nav"><a href="#trending" data-scroll>Trending</a><a href="#how" data-scroll>How it works</a></nav>
+  <div class="glow" aria-hidden="true"></div>
+  <header class="nav">
+    <a class="brand" href="./" aria-label="Fee Receipts home"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21z" fill="currentColor"/><path d="M8.5 8h7M8.5 11.5h7M8.5 15h4" stroke="#0b0d14" stroke-width="1.6" stroke-linecap="round"/></svg></span>Fee Receipts</a>
+    <nav class="nav-links"><a href="#trending" data-scroll>Trending</a><a href="#features" data-scroll>Features</a><a href="#how" data-scroll>How it works</a></nav>
+    <a class="nav-cta" href="#top" data-focus>Check a coin</a>
   </header>
 
-  <main id="main">
-    <section class="hero" id="search" aria-labelledby="ask">
-      <div class="hero-in">
-        <div class="hero-copy">
-          <h1 id="ask" class="ask">What did the dev&nbsp;make?</h1>
-          <p class="lede">Paste any pump.fun coin address. See exactly what its dev made from that one coin, where the money went, and what else they launched.</p>
-          <form class="field" id="form" autocomplete="off">
-            <label class="sr" for="ca">Coin address (CA) or dev wallet</label>
-            <input id="ca" name="ca" type="text" inputmode="text" spellcheck="false" placeholder="Paste a CA or dev wallet" aria-describedby="hint err">
-            <button type="submit" id="go">Check dev</button>
-          </form>
-          <p class="err" id="err" role="alert" hidden></p>
-          <p class="hint" id="hint">Try <button type="button" class="ex" data-ca="93uamrbDerKbUh8MSjNF1wDtxYvEUD1CS9BcHn1apump">PumpMeme</button> <button type="button" class="ex" data-ca="6wypr7QfYzmN3aQ7JnCXLgBWCQZDJ2uGGHuw3Kq7pump">KarenBench</button> <button type="button" class="ex" data-ca="FDCNioVJS8GFRe332dQZJ5XX4Wxs6D9rwp4pb4uMpump">Tiktok Coin</button></p>
-          <p class="recent" id="recent" hidden></p>
-        </div>
-        <div class="printer" aria-hidden="true">
-          <div class="slot"><span class="led"></span><span class="slot-label" id="slot-label">Live from pump.fun</span></div>
-          <div class="feed" id="feed"></div>
+  <main id="top">
+    <section class="hero" aria-labelledby="h1">
+      <a class="pill" href="#trending" data-scroll><span class="dot"></span><span id="pill-text">Live on pump.fun trending coins</span></a>
+      <h1 id="h1">See what the dev <span class="hl">actually made.</span></h1>
+      <p class="lede">Paste any pump.fun coin address. Get the dev's exact earnings from that coin, where the money went, and every red flag, in about two seconds.</p>
+      <form class="search" id="form" autocomplete="off">
+        <svg class="search-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <label class="sr" for="ca">Coin address (CA) or dev wallet</label>
+        <input id="ca" name="ca" type="text" spellcheck="false" placeholder="Paste a coin address or dev wallet" aria-describedby="err">
+        <button type="submit" id="go">Check dev</button>
+      </form>
+      <p class="err" id="err" role="alert" hidden></p>
+      <div class="tries" id="tries">
+        <span>Try</span>
+        <button type="button" class="try" data-ca="93uamrbDerKbUh8MSjNF1wDtxYvEUD1CS9BcHn1apump"><img src="https://images.pump.fun/coin-image/93uamrbDerKbUh8MSjNF1wDtxYvEUD1CS9BcHn1apump?variant=86x86" alt="">PumpMeme</button>
+        <button type="button" class="try" data-ca="6wypr7QfYzmN3aQ7JnCXLgBWCQZDJ2uGGHuw3Kq7pump"><img src="https://images.pump.fun/coin-image/6wypr7QfYzmN3aQ7JnCXLgBWCQZDJ2uGGHuw3Kq7pump?variant=86x86" alt="">KarenBench</button>
+        <button type="button" class="try" data-ca="4CxjZyMNoF1p6eXHXHv1TWpS2X47CuUmLwtGe18spump"><img src="https://images.pump.fun/coin-image/4CxjZyMNoF1p6eXHXHv1TWpS2X47CuUmLwtGe18spump?variant=86x86" alt="">ni hao cat</button>
+      </div>
+      <p class="recent" id="recent" hidden></p>
+
+      <div class="stage" id="stage">
+        <div class="frame">
+          <div class="frame-bar"><span></span><span></span><span></span><div class="frame-url">matviykorsunskiy.me/fee-receipts</div></div>
+          <video id="demo" class="demo" autoplay muted loop playsinline preload="metadata" poster="demo-poster.jpg" aria-label="Product demo: pasting a coin address and seeing the dev's earnings">
+            <source src="demo.mp4" type="video/mp4">
+          </video>
         </div>
       </div>
     </section>
@@ -51,42 +61,54 @@
     <section id="result" class="result" aria-live="polite" hidden></section>
 
     <div id="landing">
-      <section class="trending" id="trending" aria-labelledby="h-trend">
-        <div class="wrap">
-          <div class="sec-head">
-            <h2 id="h-trend">Trending right now. Who's getting paid?</h2>
-            <p class="sec-note" id="trend-note">Loading pump.fun's trending board…</p>
-          </div>
-          <div class="board" id="board"></div>
+      <section class="sec" id="trending" aria-labelledby="h-trend">
+        <div class="sec-head">
+          <h2 id="h-trend">Trending right now. Who's getting paid?</h2>
+          <p id="trend-note">Loading pump.fun's trending board…</p>
+        </div>
+        <div class="table card" id="board"></div>
+      </section>
+
+      <section class="sec" id="features" aria-labelledby="h-feat">
+        <div class="sec-head"><h2 id="h-feat">Everything about the dev, on one screen.</h2></div>
+        <div class="bento">
+          <article class="tile t-earn">
+            <h3>Exact earnings from one coin</h3>
+            <p>Not the dev's whole wallet. Only the fees from the coin you pasted, day by day.</p>
+            <div class="mini-bars" aria-hidden="true"><i style="--h:22%"></i><i style="--h:96%"></i><i style="--h:40%"></i><i style="--h:18%"></i><i style="--h:9%"></i><i style="--h:5%"></i><i style="--h:3%"></i></div>
+            <div class="mini-kpi"><b>200.89 SOL</b><span>PumpMeme dev, all time</span></div>
+          </article>
+          <article class="tile t-flow">
+            <h3>Where the money goes</h3>
+            <p>Launch wallet, fee wallet, cash-outs. We follow the fees, even when the dev sends them to a second wallet.</p>
+            <div class="mini-flow" aria-hidden="true"><span class="node">Launch wallet</span><span class="arrow"></span><span class="node mint">Fee wallet</span><span class="arrow"></span><span class="node">Cashed out 6×</span></div>
+          </article>
+          <article class="tile t-flags">
+            <h3>Red flags, in plain English</h3>
+            <ul class="mini-flags" aria-hidden="true"><li class="red">Dev bought 79% at launch</li><li class="amber">21 coins in 12 days</li><li class="sky">Fees go to holders</li></ul>
+          </article>
+          <article class="tile t-wallet">
+            <h3>Check any dev wallet</h3>
+            <p>Paste a wallet instead of a coin. See every coin it launched and everything it earned.</p>
+          </article>
+          <article class="tile t-share">
+            <h3>Made to be posted</h3>
+            <p>One tap gives you a clean image of the result for X.</p>
+          </article>
         </div>
       </section>
 
-      <section class="how" id="how" aria-labelledby="h-how">
-        <div class="wrap">
-          <h2 id="h-how">Every number has a receipt.</h2>
-          <ol class="steps">
-            <li><span class="n">1</span><h3>Find who gets paid</h3><p>We read the coin's account on Solana itself. It names the wallet that collects this coin's trading fees, even when that isn't the wallet that launched it.</p></li>
-            <li><span class="n">2</span><h3>Count this coin only</h3><p>A dev's fee wallet often collects from dozens of coins. We count the fees from the one you pasted, using pump.fun's own fee records.</p></li>
-            <li><span class="n">3</span><h3>Check it against the chain</h3><p>We recounted every trade on Solana for the coins we tested. PumpMeme: 200.893396 SOL across 252,703 trades. Same number, to the last decimal.</p></li>
-          </ol>
-          <div class="flags-demo">
-            <h3>And we tell you when something's off</h3>
-            <ul class="flags">
-              <li>The dev bought a big slice of supply in the same transaction that created the coin.</li>
-              <li>Other wallets bought in that same transaction (a bundled launch).</li>
-              <li>The launch wallet is a serial launcher, and most of its coins died.</li>
-              <li>Fees go to a different wallet than the launcher, or to holders instead of the dev.</li>
-            </ul>
-          </div>
-        </div>
+      <section class="sec" id="how" aria-labelledby="h-how">
+        <div class="sec-head"><h2 id="h-how">How we get the number</h2></div>
+        <ol class="steps">
+          <li><span class="num">1</span><h3>Read the chain</h3><p>The coin's own Solana account names the wallet that collects its trading fees.</p></li>
+          <li><span class="num">2</span><h3>Count this coin only</h3><p>pump.fun's fee records, filtered to the one coin you pasted.</p></li>
+          <li><span class="num">3</span><h3>Check it twice</h3><p>We recounted 252,703 PumpMeme trades on Solana. Same number, to the last decimal.</p></li>
+        </ol>
       </section>
     </div>
   </main>
 
-  <footer class="foot">
-    <div class="wrap">
-      <p>Fee Receipts is free and needs no wallet connection. Data from pump.fun and Solana. Not financial advice. Charts by <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView</a>.</p>
-    </div>
-  </footer>
+  <footer class="foot"><p>Free, no wallet connection. Data from pump.fun and Solana. Not financial advice. Charts by <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView</a>.</p></footer>
 </body>
 </html>
