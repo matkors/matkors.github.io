@@ -308,7 +308,8 @@
   showRecent();
   loadTrending();
   setInterval(() => { if (!document.hidden && !document.body.classList.contains('has-result')) loadTrending(); }, 120000);
-  const v = $('#demo'); if (v && reduce) v.removeAttribute('autoplay');
+  const v = $('#demo');
+  if (v) { v.muted = true; if (reduce) v.removeAttribute('autoplay'); else if (!new URLSearchParams(location.search).get('ca')) { const p = () => v.play().catch(() => {}); p(); v.addEventListener('canplay', p, { once: true }); } }
   const initial = new URLSearchParams(location.search).get('ca');
   if (initial) { input.value = initial; run(initial, true); }
 })();
