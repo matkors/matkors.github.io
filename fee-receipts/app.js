@@ -299,7 +299,7 @@
         t.map((c, i) => `<a class="trow" href="${linkFor(c.mint)}" data-ca="${esc(c.mint)}"><span class="rank">${i + 1}</span>
           <span class="cc">${img(c.mint)}<span><span class="nm">${esc(c.name)}</span><span class="sub">$${esc(c.symbol)} · ${c.created ? ago(c.created) + ' old' : ''}</span></span></span>
           <span class="mono-r">${usd(c.mcapUsd)}</span>
-          <span class="fee${c.recipient === 'dev' && c.feeSol > 0 ? ' pos' : ''}">${c.recipient === 'other' ? 'n/a' : c.recipient === 'shared' && !c.feeSol ? 'Split' : solFmt(c.feeSol, 2) + ' SOL'}<small>${c.feeUsd ? usd(c.feeUsd) : ''}</small></span>
+          <span class="fee${c.recipient === 'dev' && c.feeSol > 0 ? ' pos' : ''}">${c.recipient === 'other' ? 'n/a' : c.recipient === 'shared' && !c.feeSol ? 'Split' : solFmt(c.feeSol, 2) + ' SOL'}<small>${c.feeUsd ? usd(c.feeUsd) : ''}</small><small class="who-m b-txt-${c.recipient}">${{ dev: 'to the dev', holders: 'to holders', shared: 'fee split', traders: 'to traders', other: 'not pump.fun' }[c.recipient] || ''}</small></span>
           <span class="badge b-${c.recipient}">${who[c.recipient] || 'Dev'}</span></a>`).join('');
     } catch { $('#trend-note').textContent = "Couldn't load the trending board."; }
   }
