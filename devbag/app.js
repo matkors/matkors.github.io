@@ -111,7 +111,7 @@
     if (chart) { chart.remove(); chart = null; }
     if (!fromHistory) history.pushState(null, '', location.pathname);
     document.title = "DevBag: check the dev's bag";
-    const v = $('#demo'); if (v && !reduce) v.play().catch(() => {});
+    const v = $('#demo'); if (v) v.play().catch(() => {});
     if (!keepScroll) scrollTo(0, 0);
   }
 
@@ -331,7 +331,8 @@
   loadTrending();
   setInterval(() => { if (!document.hidden && !document.body.classList.contains('has-result')) loadTrending(); }, 120000);
   const v = $('#demo');
-  if (v) { v.muted = true; if (reduce) v.removeAttribute('autoplay'); else if (!new URLSearchParams(location.search).get('ca')) { const p = () => v.play().catch(() => {}); p(); v.addEventListener('canplay', p, { once: true }); } }
+  // The demo always plays (muted). Matt's PC has reduced motion on, and gating autoplay on it left the hero blank.
+  if (v) { v.muted = true; if (!new URLSearchParams(location.search).get('ca')) { const p = () => v.play().catch(() => {}); p(); v.addEventListener('canplay', p, { once: true }); v.addEventListener('loadeddata', p, { once: true }); } }
   // sound: the film autoplays muted; one tap restarts it from the top with voice and music
   const snd = $('#snd');
   if (snd && v) snd.addEventListener('click', () => {

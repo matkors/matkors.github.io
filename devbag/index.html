@@ -18,7 +18,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css?v=14">
   <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js" defer></script>
-  <script src="app.js?v=12" defer></script>
+  <script src="app.js?v=13" defer></script>
 </head>
 <body>
   <div class="glow" aria-hidden="true"></div>
@@ -52,7 +52,7 @@
       <div class="stage" id="stage">
         <div class="frame">
           <div class="frame-bar"><span></span><span></span><span></span><div class="frame-url">matviykorsunskiy.me/devbag</div></div>
-          <video id="demo" class="demo" autoplay muted loop playsinline preload="metadata" data-wide="demo.mp4" data-phone="demo-phone.mp4" data-wide-poster="demo-poster.jpg" data-phone-poster="demo-poster-phone.jpg" aria-label="Product demo: pasting a coin address and seeing the dev's earnings"></video>
+          <video id="demo" class="demo" autoplay muted loop playsinline preload="metadata" data-wide="demo.mp4?v=2" data-phone="demo-phone.mp4?v=2" data-wide-poster="demo-poster.jpg" data-phone-poster="demo-poster-phone.jpg" aria-label="Product demo: pasting a coin address and seeing the dev's earnings"></video>
           <button type="button" class="snd" id="snd" aria-pressed="false" aria-label="Play with sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path class="w1" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Sound on</span></button>
           <script>(function(){var v=document.getElementById('demo'),ph=matchMedia('(max-width: 640px)').matches;v.classList.toggle('portrait',ph);v.poster=v.dataset[ph?'phonePoster':'widePoster'];v.src=v.dataset[ph?'phone':'wide'];})();</script>
         </div>
