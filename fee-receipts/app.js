@@ -292,6 +292,9 @@
       $('#trend-note').textContent = `Live from pump.fun · updated ${new Date(data.asOf).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
       const paid = t.filter(c => c.recipient === 'dev' && c.feeSol > 0).sort((a, b) => b.feeSol - a.feeSol)[0];
       if (paid) $('#pill-text').textContent = `Right now: ${paid.name}'s dev has made ${solFmt(paid.feeSol, 0)} SOL`;
+      // live ticker under the video: every trending pump.fun coin and who got paid (list doubled for a seamless loop)
+      const tk = t.filter(c => c.feeSol > 0 && (c.recipient === 'dev' || c.recipient === 'holders')).map(c => `<a class="tk" href="${linkFor(c.mint)}" data-ca="${esc(c.mint)}">${img(c.mint)}${esc(c.name)} <span>${c.recipient === 'dev' ? 'dev made' : 'holders got'}</span> <b class="${c.recipient === 'dev' ? '' : 'sky'}">${solFmt(c.feeSol, 0)} SOL</b></a>`).join('');
+      if (tk) { $('#tk-track').innerHTML = tk + tk; $('#ticker').hidden = false; }
       $('#board').innerHTML = `<div class="thead"><span>#</span><span>Coin</span><span>Market cap</span><span>Fees earned</span><span>Who gets them</span></div>` +
         t.map((c, i) => `<a class="trow" href="${linkFor(c.mint)}" data-ca="${esc(c.mint)}"><span class="rank">${i + 1}</span>
           <span class="cc">${img(c.mint)}<span><span class="nm">${esc(c.name)}</span><span class="sub">$${esc(c.symbol)} · ${c.created ? ago(c.created) + ' old' : ''}</span></span></span>
