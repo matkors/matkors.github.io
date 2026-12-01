@@ -287,9 +287,15 @@
       handleScroll: false, handleScale: false,
     });
     const series = chart.addAreaSeries({ lineColor: 'rgb(94, 240, 176)', topColor: 'rgba(94, 240, 176, 0.25)', bottomColor: 'rgba(94, 240, 176, 0)', lineWidth: 2, priceFormat: { type: 'custom', formatter: v => usd(v), minMove: 1 } });
-    series.setData(bars.map(b => ({ time: Math.floor(b.t / 1000), value: b.c * 1e9 })));
-    const first = bars[0].t, last = bars[bars.length - 1].t + 3600e3, seen = new Set();
-    const markers = cashIn.filter(c => c.t >= first && c.t <= last).map(c => ({ time: Math.floor(c.t / 3600e3) * 3600, position: 'aboveBar', color: 'rgb(240, 196, 110)', shape: 'circle', size: 0.7 }))
+    // Hourly closes, then one last point at "now" with pump.fun's live market cap (the hourly close can be up to an hour old)
+    const pts = bars.map(b => ({ time: Math.floor(b.t / 1000), value: b.c * 1e9 }));
+    const nowS = Math.floor(Date.now() / 1000);
+    if (d.market && d.market.mcapUsd > 0 && nowS > pts[pts.length - 1].time + 60) pts.push({ time: nowS, value: d.market.mcapUsd });
+    series.setData(pts);
+    // Cash-out dots sit ON the line: each snaps to the nearest real point (markers can only sit on existing points)
+    const first = bars[0].t, last = Date.now(), seen = new Set();
+    const nearest = ms => { const s = ms / 1000; let best = pts[0].time, dist = Infinity; for (const p of pts) { const dd = Math.abs(p.time - s); if (dd < dist) { dist = dd; best = p.time; } } return best; };
+    const markers = cashIn.filter(c => c.t >= first && c.t <= last).map(c => ({ time: nearest(c.t), position: 'inBar', color: 'rgb(240, 196, 110)', shape: 'circle', size: 1 }))
       .filter(m => !seen.has(m.time) && seen.add(m.time)).sort((a, b) => a.time - b.time);
     if (markers.length) series.setMarkers(markers);
     chart.timeScale().fitContent();
