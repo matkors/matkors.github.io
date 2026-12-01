@@ -44,31 +44,87 @@
   }
 
   // ---------- share image (PNG card for X) ----------
+  const loadImg = src => new Promise(res => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+  const rrect = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
   async function shareCard(s) {
     await document.fonts.ready;
-    const W = 1200, H = 675, c = document.createElement('canvas'); c.width = W; c.height = H;
-    const g = c.getContext('2d');
-    g.fillStyle = '#0f111a'; g.fillRect(0, 0, W, H);
-    const rg = g.createRadialGradient(W * 0.5, -80, 0, W * 0.5, -80, 700); rg.addColorStop(0, 'rgba(64,230,160,0.30)'); rg.addColorStop(1, 'rgba(64,230,160,0)');
-    g.fillStyle = rg; g.fillRect(0, 0, W, H);
-    const vg = g.createRadialGradient(150, 120, 0, 150, 120, 420); vg.addColorStop(0, 'rgba(130,80,255,0.25)'); vg.addColorStop(1, 'rgba(130,80,255,0)');
-    g.fillStyle = vg; g.fillRect(0, 0, W, H);
-    const pic = s.image ? await new Promise(res => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = () => res(null); im.src = s.image.replace('86x86', '256x256'); }) : null;
-    let x = 80;
-    if (pic) { g.save(); g.beginPath(); g.arc(80 + 44, 120, 44, 0, Math.PI * 2); g.clip(); g.drawImage(pic, 80, 76, 88, 88); g.restore(); x = 196; }
-    g.fillStyle = '#f4f5fa'; g.font = '700 44px Sora'; g.textBaseline = 'middle'; g.fillText(s.title, x, 108);
-    g.fillStyle = '#9aa0b4'; g.font = '500 24px "JetBrains Mono"'; g.fillText(s.sub, x, 150);
-    g.fillStyle = '#9aa0b4'; g.font = '500 30px Sora'; g.fillText(s.label, 80, 290);
-    g.fillStyle = s.color || '#5ef0b0'; g.font = '600 128px "JetBrains Mono"'; g.fillText(s.value, 74, 390);
-    g.fillStyle = '#c9cddb'; g.font = '500 34px "JetBrains Mono"'; g.fillText(s.usd || '', 80, 482);
-    g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(80, 560, W - 160, 1);
-    g.fillStyle = '#5ef0b0'; g.font = '700 26px Sora'; g.fillText('DevBag', 80, 610);
-    g.fillStyle = '#9aa0b4'; g.font = '500 22px "JetBrains Mono"'; g.textAlign = 'right'; g.fillText('matviykorsunskiy.me/devbag', W - 80, 610);
+    const W = 1200, H = 675, c = document.createElement('canvas'); c.width = W * 2; c.height = H * 2;
+    const g = c.getContext('2d'); g.scale(2, 2); g.textBaseline = 'alphabetic';
+    const MINT = '#5ef0b0', INK = '#f4f5fa', MUTED = '#9aa0b4', FAINT = '#6b7187';
+    // background: deep ink, faint dot grid, one soft mint glow behind the chart
+    g.fillStyle = '#0b0d14'; g.fillRect(0, 0, W, H);
+    g.fillStyle = 'rgba(255,255,255,0.045)'; for (let y = 20; y < H; y += 28) for (let x = 20; x < W; x += 28) g.fillRect(x, y, 1.5, 1.5);
+    const glow = g.createRadialGradient(900, 330, 0, 900, 330, 460); glow.addColorStop(0, 'rgba(94,240,176,0.16)'); glow.addColorStop(1, 'rgba(94,240,176,0)'); g.fillStyle = glow; g.fillRect(0, 0, W, H);
+    const [logo, pic] = await Promise.all([loadImg('logo.svg'), s.image ? loadImg(s.image.replace('86x86', '256x256')) : null]);
+    // brand row
+    if (logo) g.drawImage(logo, 64, 44, 44, 44);
+    g.fillStyle = INK; g.font = '700 28px Sora'; g.fillText('DevBag', logo ? 120 : 64, 76);
+    g.font = '500 18px "JetBrains Mono"'; const tag = 'DEV FEE CHECK · ' + new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).toUpperCase();
+    const tw = g.measureText(tag).width; rrect(g, W - 64 - tw - 36, 46, tw + 36, 40, 20); g.fillStyle = 'rgba(94,240,176,0.10)'; g.fill(); g.strokeStyle = 'rgba(94,240,176,0.35)'; g.lineWidth = 1; g.stroke();
+    g.fillStyle = MINT; g.fillText(tag, W - 64 - tw - 18, 72);
+    // coin
+    let x = 64;
+    if (pic) { g.save(); g.beginPath(); g.arc(64 + 34, 160, 34, 0, Math.PI * 2); g.clip(); g.drawImage(pic, 64, 126, 68, 68); g.restore(); g.strokeStyle = 'rgba(255,255,255,0.12)'; g.lineWidth = 2; g.beginPath(); g.arc(98, 160, 35, 0, Math.PI * 2); g.stroke(); x = 150; }
+    const fit = (txt, font, size, max) => { let z = size; do { g.font = font.replace('#', z); z -= 2; } while (g.measureText(txt).width > max && z > 14); return z + 2; };
+    fit(s.title, '700 #px Sora', 40, 520 - x + 64); g.fillStyle = INK; g.fillText(s.title, x, 156);
+    g.fillStyle = MUTED; g.font = '500 20px "JetBrains Mono"'; g.fillText(s.sub, x, 188);
+    // the number
+    const hasChart = s.chart && s.chart.length > 2, colW = hasChart ? 560 : W - 128;
+    g.fillStyle = MUTED; g.font = '500 24px Sora'; g.fillText(s.label, 64, 286);
+    fit(s.value, '600 #px "JetBrains Mono"', 104, colW); g.fillStyle = s.color || MINT; g.fillText(s.value, 60, 384);
+    g.fillStyle = '#c9cddb'; g.font = '500 30px "JetBrains Mono"'; g.fillText(s.usd || '', 64, 436);
+    // chart panel
+    if (hasChart) {
+      const px = 668, py = 128, pw = 468, ph = 336;
+      rrect(g, px, py, pw, ph, 22); g.fillStyle = 'rgba(255,255,255,0.03)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,0.08)'; g.lineWidth = 1; g.stroke();
+      g.fillStyle = MUTED; g.font = '500 18px Sora'; g.fillText('Market cap', px + 24, py + 40);
+      g.fillStyle = INK; g.font = '600 22px "JetBrains Mono"'; g.textAlign = 'right'; g.fillText(s.mcapText || '', px + pw - 24, py + 40); g.textAlign = 'left';
+      const v = s.chart.map(n => Math.log10(Math.max(n, 1))), mn = Math.min(...v), mx = Math.max(...v), n = v.length - 1;
+      const cx = px + 24, cw = pw - 48, cy = py + 70, ch = ph - 100;
+      const pt = i => [cx + i / n * cw, cy + (1 - (v[i] - mn) / ((mx - mn) || 1)) * ch];
+      g.beginPath(); v.forEach((_, i) => { const [a, b] = pt(i); i ? g.lineTo(a, b) : g.moveTo(a, b); });
+      const line = new Path2D(); v.forEach((_, i) => { const [a, b] = pt(i); i ? line.lineTo(a, b) : line.moveTo(a, b); });
+      g.lineTo(cx + cw, cy + ch); g.lineTo(cx, cy + ch); g.closePath();
+      const fill = g.createLinearGradient(0, cy, 0, cy + ch); fill.addColorStop(0, 'rgba(94,240,176,0.28)'); fill.addColorStop(1, 'rgba(94,240,176,0)'); g.fillStyle = fill; g.fill();
+      g.strokeStyle = MINT; g.lineWidth = 3; g.lineJoin = 'round'; g.stroke(line);
+      let top = 0; v.forEach((y, i) => { if (y > v[top]) top = i; });
+      const [tx, ty] = pt(top), [ex, ey] = pt(n);
+      g.fillStyle = INK; g.beginPath(); g.arc(tx, ty, 5, 0, Math.PI * 2); g.fill();
+      g.font = '500 15px "JetBrains Mono"'; g.fillStyle = MUTED; g.textAlign = tx > px + pw - 120 ? 'right' : tx < px + 120 ? 'left' : 'center'; g.fillText('PEAK', tx, Math.max(py + 66, ty - 14)); g.textAlign = 'left';
+      g.fillStyle = MINT; g.beginPath(); g.arc(ex, ey, 7, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#0b0d14'; g.lineWidth = 3; g.stroke();
+    }
+    // stat chips
+    const chips = (s.chips || []).slice(0, 4); let cxp = 64;
+    chips.forEach(([k, val, tone]) => {
+      g.font = '500 17px Sora'; const kw = g.measureText(k).width; g.font = '600 20px "JetBrains Mono"'; const vw = g.measureText(val).width; const w = kw + vw + 46;
+      rrect(g, cxp, 500, w, 52, 14); g.fillStyle = tone === 'red' ? 'rgba(255,120,120,0.10)' : 'rgba(255,255,255,0.045)'; g.fill(); g.strokeStyle = tone === 'red' ? 'rgba(255,120,120,0.35)' : 'rgba(255,255,255,0.09)'; g.lineWidth = 1; g.stroke();
+      g.fillStyle = MUTED; g.font = '500 17px Sora'; g.fillText(k, cxp + 18, 532); g.fillStyle = tone === 'red' ? '#ff9b9b' : INK; g.font = '600 20px "JetBrains Mono"'; g.fillText(val, cxp + 28 + kw, 533);
+      cxp += w + 12;
+    });
+    // footer
+    g.fillStyle = 'rgba(255,255,255,0.07)'; g.fillRect(64, 590, W - 128, 1);
+    g.fillStyle = FAINT; g.font = '500 18px Sora'; g.fillText('Check what any pump.fun dev made. Free, no wallet needed.', 64, 632);
+    g.fillStyle = MINT; g.font = '600 19px "JetBrains Mono"'; g.textAlign = 'right'; g.fillText('matviykorsunskiy.me/devbag', W - 64, 632); g.textAlign = 'left';
     return new Promise(res => c.toBlob(res, 'image/png'));
   }
+  // One click: phones open the share sheet with the card attached (pick X); computers copy the card and open X to paste it
+  async function postX(url) {
+    if (!share) return;
+    const touch = matchMedia('(pointer: coarse)').matches;
+    const blob = share.blob || (share.blob = await shareCard(share));
+    if (touch && navigator.canShare) {
+      const file = new File([blob], `devbag-${(share.file || 'coin').replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.png`, { type: 'image/png' });
+      if (navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text: share.text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    }
+    let copied = false;
+    try { if (navigator.clipboard && window.ClipboardItem) { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); copied = true; } } catch {}
+    window.open(url, '_blank', 'noopener');
+    toast(copied ? `Card copied. Press ${/Mac|iPhone|iPad/.test(navigator.platform) ? 'Cmd' : 'Ctrl'}+V in your post to add it.` : 'Opening X. Use "Share image" to add the card.');
+  }
+  const prepCard = () => { if (share && !share.blob) setTimeout(() => shareCard(share).then(b => { if (share) share.blob = b; }), 600); };
   async function saveImage() {
     if (!share) return;
-    const blob = await shareCard(share);
+    const blob = share.blob || (share.blob = await shareCard(share));
     try {
       if (navigator.clipboard && window.ClipboardItem && matchMedia('(pointer: fine)').matches) { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); toast('Image copied. Paste it into your post.'); }
     } catch { /* download below */ }
@@ -84,6 +140,8 @@
     if (ex && !e.metaKey && !e.ctrlKey) { e.preventDefault(); input.value = ex.dataset.ca; run(ex.dataset.ca); return; }
     if (e.target.closest('[data-share]')) navigator.clipboard.writeText(location.href).then(() => toast('Link copied'));
     if (e.target.closest('[data-save]')) saveImage();
+    const px = e.target.closest('[data-post]');
+    if (px) postX(px.dataset.post);
     const more = e.target.closest('[data-more]');
     if (more) { document.querySelectorAll('.tiles [hidden]').forEach(r => r.hidden = false); more.remove(); }
     const sc = e.target.closest('[data-scroll]');
@@ -177,6 +235,27 @@
       <div class="tr-r"><span>Graduated</span><b>${sl.graduated} of the last ${sl.sampled}</b></div>
       <div class="tr-r"><span>Never passed $10k</span><b>${sl.underTenK} of ${sl.sampled}</b></div>
       <div class="tr-r"><span>Best peak</span><b>${usd(sl.bestAthUsd)}</b></div></div>` : '';
+  // Quick safety checks: the things traders look up first (did the dev sell, can supply change, who holds it)
+  const CK = { ok: '<svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    warn: '<svg viewBox="0 0 24 24"><path d="M12 7v6M12 17v.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>',
+    bad: '<svg viewBox="0 0 24 24"><path d="M7.5 7.5l9 9M16.5 7.5l-9 9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
+    info: '<svg viewBox="0 0 24 24"><path d="M12 11v6M12 7v.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>' };
+  const pctF = v => v == null ? '?' : v >= 10 ? v.toFixed(0) + '%' : v >= 0.1 ? v.toFixed(1) + '%' : v > 0 ? '<0.1%' : '0%';
+  const devState = d => { const now = d.safety && d.safety.devNowPct, L = d.launch ? d.launch.devPct : 0; if (now == null) return null; return { now, L, sold: L > 0.05 && now < L * 0.1 }; };
+  function checks(d) {
+    const sf = d.safety || {}, h = d.holders || {}, L = d.launch ? d.launch.devPct : null, out = [];
+    const ck = (tone, k, v, em) => out.push(`<div class="chk ${tone}"><i>${CK[tone]}</i><div><span>${k}</span><b>${v}</b>${em ? `<em>${em}</em>` : ''}</div></div>`);
+    if (sf.devNowPct != null) {
+      const now = sf.devNowPct, sold = L > 0.05 && now < L * 0.1, some = L > 0.05 && !sold && now < L * 0.9;
+      ck(now >= 10 ? 'bad' : now >= 3 ? 'warn' : sold ? 'info' : 'ok', 'Dev holds now', pctF(now), sold ? `Dev sold: bought ${pctF(L)} at launch` : some ? `Sold part of the ${pctF(L)} bought at launch` : L > 0.05 ? `Still holding the ${pctF(L)} from launch` : 'Bought none in the launch');
+    }
+    if (sf.mintAuth != null) ck(sf.mintAuth ? 'bad' : 'ok', 'Mint authority', sf.mintAuth ? 'Active' : 'Revoked', sf.mintAuth ? 'More tokens can be made' : 'No one can make more tokens');
+    if (sf.freezeAuth != null) ck(sf.freezeAuth ? 'bad' : 'ok', 'Freeze authority', sf.freezeAuth ? 'Active' : 'Revoked', sf.freezeAuth ? 'Wallets can be frozen' : 'No one can freeze wallets');
+    if (h.top10Pct != null) ck(h.top10Pct > 50 ? 'bad' : h.top10Pct > 30 ? 'warn' : 'ok', 'Top 10 wallets hold', pctF(h.top10Pct), d.graduated ? '' : 'Includes the bonding curve');
+    if (h.snipersPct != null) ck(h.snipersPct > 10 ? 'bad' : h.snipersPct > 3 ? 'warn' : 'ok', 'Snipers hold', pctF(h.snipersPct), 'Wallets that bought in the first blocks');
+    if (h.bundlersPct != null) ck(h.bundlersPct > 10 ? 'bad' : h.bundlersPct > 3 ? 'warn' : 'ok', 'Bundlers hold', pctF(h.bundlersPct), 'Wallets that bought together with the dev');
+    return out.length ? `<div class="checks">${out.join('')}</div>` : '';
+  }
   function renderCoin(d) {
     const e = d.earnings || {};
     const rcp = e.note === 'no-fee' ? 'none' : d.recipient;
@@ -191,7 +270,7 @@
       `<a class="btn" href="https://x.com/search?q=${esc(d.mint)}&f=live" target="_blank" rel="noopener" title="See who is posting this coin on X">Search on X</a>`,
       `<button type="button" class="btn" data-copy="${esc(d.mint)}">Copy CA</button>`,
     ].filter(Boolean).join('');
-    const tags = [d.launchedAt ? `<span class="tag">Launched ${dayY(d.launchedAt)}</span>` : '', `<span class="tag ${d.graduated ? 'mint' : ''}">${d.graduated ? 'Graduated' : 'On the bonding curve'}</span>`].join('');
+    const tags = [d.launchedAt ? `<span class="tag">Launched ${dayY(d.launchedAt)}</span>` : '', `<span class="tag ${d.graduated ? 'mint' : ''}">${d.graduated ? 'Graduated' : 'On the bonding curve'}</span>`, devState(d) && devState(d).sold ? '<span class="tag red">Dev sold</span>' : ''].join('');
 
     // KPI
     let label, value, usdLine = '', say = [], cls = '';
@@ -207,9 +286,15 @@
       if (!say.length) say.push(`From ${(e.daily || []).length} day${(e.daily || []).length === 1 ? '' : 's'} of trading fees.`);
     }
     if (e.otherToken && rcp !== 'none') say.push('These fees were paid out in another token, shown at their value in SOL today.');
-    share = { title: d.name, sub: `$${d.symbol} · ${short(d.mint)}`, image: imgUrl(d.mint), label, value, usd: usdLine ? `≈ ${usdLine}` : '', color: cls === 'sky' ? '#8cc8ff' : cls === 'dim' ? '#f4f5fa' : '#5ef0b0', file: d.symbol };
+    const cpts = (d.chart || []).filter(b => b.c > 0).map(b => b.c * 1e9); if (cpts.length && d.market.mcapUsd > 0) cpts.push(d.market.mcapUsd);
+    const nFlags = (d.warnings || []).filter(w => (sev[w.id] || 'amber') !== 'sky').length;
+    share = { title: d.name, sub: `$${d.symbol} · ${short(d.mint)}`, image: imgUrl(d.mint), label, value, usd: usdLine ? `≈ ${usdLine}` : '', color: cls === 'sky' ? '#8cc8ff' : cls === 'dim' ? '#f4f5fa' : '#5ef0b0', file: d.symbol,
+      chart: cpts, mcapText: usd(d.market.mcapUsd), peakText: usd(Math.max(...cpts, 0)),
+      chips: [['Market cap', usd(d.market.mcapUsd)], ['Peak', usd(d.market.athMcapUsd)], (ds => ds ? ['Dev holds', pctF(ds.now) + (ds.sold ? ' (sold)' : ''), ds.sold ? 'red' : ''] : ['Holders', d.holders && d.holders.total ? d.holders.total.toLocaleString('en-US') : '?'])(devState(d)), ['Red flags', String(nFlags), nFlags ? 'red' : '']] };
     const xText = rcp === 'dev' || rcp === 'shared' ? `The dev of $${d.symbol} made ${solFmt(e.thisCoinSol, 2)} SOL (${usd(e.thisCoinUsd)}) in creator fees from this coin.` : rcp === 'holders' ? `$${d.symbol} pays its fees to holders, not the dev.` : `What did the dev of $${d.symbol} make?`;
-    const xUrl = `https://x.com/intent/post?text=${encodeURIComponent(xText)}&url=${encodeURIComponent(location.origin + linkFor(d.mint))}`;
+    const dsx = devState(d), xFull = xText + (dsx && dsx.sold ? ` The dev bought ${pctF(dsx.L)} at launch and now holds ${pctF(dsx.now)}.` : '');
+    const xUrl = `https://x.com/intent/post?text=${encodeURIComponent(xFull)}&url=${encodeURIComponent(location.origin + linkFor(d.mint))}`;
+    share.text = `${xFull}\n\nCheck any coin: ${location.origin + linkFor(d.mint)}`; prepCard();
 
     // Flags
     const ws = d.warnings || [];
@@ -256,11 +341,11 @@
       <div class="card c-head">${img(d.mint, 'ci')}<div><div class="c-title">${esc(d.name)}<span class="sym">$${esc(d.symbol)}</span></div><div class="c-tags">${tags}</div></div><div class="c-links">${links}</div></div>
       <div class="card c-earn2">
         <div class="ce-main"><div class="label">${label}</div><div class="kpi"><b class="${cls}">${value}</b>${usdLine ? `<span>≈ ${usdLine}</span>` : ''}</div><p class="say">${say.join(' ')}</p>
-          <div class="actions"><a class="btn primary" target="_blank" rel="noopener" href="${esc(xUrl)}">Post on X</a><button type="button" class="btn" data-save>Share image</button><button type="button" class="btn" data-share>Copy link</button></div></div>
+          <div class="actions"><button type="button" class="btn primary" data-post="${esc(xUrl)}">Post on X</button><button type="button" class="btn" data-save>Share image</button><button type="button" class="btn" data-share>Copy link</button></div></div>
         ${stats}
       </div>
       <div class="card c-chart"><div class="ch-head"><h3>Market cap</h3>${cashIn.length && rcp === 'dev' ? '<div class="legend"><span><i></i>Fee wallet cashed out (can include its other coins)</span></div>' : ''}</div><div id="chart" role="img" aria-label="Market cap chart for ${esc(d.name)}"></div>${d.market.burnedPct ? `<p class="note ch-note">${d.market.burnedPct}% of the supply was burned, so the chart uses today's supply. pump.fun's peak (${usd(d.market.athMcapUsd)}) uses the full 1B supply.</p>` : ''}</div>
-      <div class="card c-flags2"><h3>Red flags <span class="count">${ws.length}</span></h3>${ws.length ? `<ul class="flags fgrid">${ws.map(w => `<li class="flag ${sev[w.id] || 'amber'}">${esc(w.text)}</li>`).join('')}</ul>` : '<div class="clean">No red flags found in the launch or holders.</div>'}</div>
+      <div class="card c-flags2"><div class="sc-head"><h3>Safety checks</h3><span class="note">Read from Solana and pump.fun just now</span></div>${checks(d)}<h4 class="fl-h">Red flags <span class="count">${ws.length}</span></h4>${ws.length ? `<ul class="flags fgrid">${ws.map(w => `<li class="flag ${sev[w.id] || 'amber'}">${esc(w.text)}</li>`).join('')}</ul>` : '<div class="clean">No red flags found in the launch or holders.</div>'}</div>
       ${pair ? `<div class="pair ${pairCls}">${pair}</div>` : ''}
       ${flow}${coins}</div>`;
     out.hidden = false;
@@ -277,6 +362,7 @@
     if (d.cashOuts.length) say.push(`It cashed out ${d.cashOuts.length}${d.cashOuts.length >= 50 ? '+' : ''} time${d.cashOuts.length > 1 ? 's' : ''}.`);
     share = { title: `Dev wallet ${short(d.wallet)}`, sub: sc ? `${sc.launched} coins launched` : 'pump.fun creator', label: 'Earned in creator fees, all coins', value: `${solFmt(e.allCoinsSol, 2)} SOL`, usd: `≈ ${usd(e.allCoinsUsd)}`, file: d.wallet.slice(0, 6) };
     const xUrl = `https://x.com/intent/post?text=${encodeURIComponent(`This dev wallet made ${solFmt(e.allCoinsSol, 1)} SOL (${usd(e.allCoinsUsd)}) in pump.fun creator fees${sc ? ` across ${sc.launched} coins` : ''}.`)}&url=${encodeURIComponent(location.origin + linkFor(d.wallet))}`;
+    share.chips = sc ? [['Coins launched', sc.launched.toLocaleString('en-US')], ['Graduated', `${sc.graduated}/${sc.sampled}`], ['Best peak', usd(sc.bestAthUsd)]] : []; share.text = `This dev wallet made ${solFmt(e.allCoinsSol, 1)} SOL in pump.fun creator fees.\n\n${location.origin + linkFor(d.wallet)}`; prepCard();
     const maxE = Math.max(0.0001, ...top.map(c => c.earnedSol), rest);
     const rows = top.slice(0, 6).map(c => [c.name, c.earnedSol, c.mint]).concat(rest >= 0.01 ? [['Coins it didn\'t launch', rest, null]] : []);
     const flags = sc ? [sc.launched >= 10 ? { c: 'amber', t: `Serial launcher: ${sc.launched.toLocaleString('en-US')} coins${sc.sampled === sc.launched ? ` in ${sc.spanDays} days` : ''}.` } : null, sc.underTenK ? { c: 'amber', t: `${sc.underTenK} of the last ${sc.sampled} coins never passed $10k.` } : null, sc.graduated ? { c: 'sky', t: `${sc.graduated} of the last ${sc.sampled} graduated.` } : null].filter(Boolean) : [];
@@ -287,7 +373,7 @@
         <div class="c-links"><button type="button" class="btn" data-copy="${esc(d.wallet)}">Copy address</button><a class="btn" href="${solscan(d.wallet)}" target="_blank" rel="noopener">Solscan</a></div></div>
       <div class="card c-earn"><div class="label">Earned in creator fees, all coins</div><div class="kpi"><b>${solFmt(e.allCoinsSol, 2)} SOL</b><span>≈ ${usd(e.allCoinsUsd)}</span></div><p class="say">${say.join(' ')}</p>
         <div class="flags" style="margin-top:20px">${rows.map(([n, v, m]) => `<div style="display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:12px;align-items:center"><div><div style="font-size:13px;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(n)}</div><div style="height:8px;border-radius:4px;background:oklch(1 0 0 / 0.06)"><div style="height:100%;width:${Math.max(1.5, (v / maxE) * 100)}%;border-radius:4px;background:var(--mint)"></div></div></div><div style="text-align:right;font:500 14px var(--mono)">${solFmt(v)} SOL</div></div>`).join('')}</div>
-        <div class="actions"><a class="btn primary" target="_blank" rel="noopener" href="${esc(xUrl)}">Post on X</a><button type="button" class="btn" data-save>Share image</button><button type="button" class="btn" data-share>Copy link</button></div></div>
+        <div class="actions"><button type="button" class="btn primary" data-post="${esc(xUrl)}">Post on X</button><button type="button" class="btn" data-save>Share image</button><button type="button" class="btn" data-share>Copy link</button></div></div>
       <div class="card c-flags"><h3>Track record</h3>${flags.length ? `<ul class="flags">${flags.map(f => `<li class="flag ${f.c}">${esc(f.t)}</li>`).join('')}</ul>` : '<div class="clean">Nothing unusual in its launch history.</div>'}
         ${sc ? `<div class="stats"><div class="stat"><b>${sc.launched.toLocaleString('en-US')}</b><span>Coins</span></div><div class="stat"><b>${sc.graduated}/${sc.sampled}</b><span>Graduated</span></div><div class="stat"><b>${usd(sc.bestAthUsd)}</b><span>Best peak</span></div></div>` : ''}</div>
       ${list.length ? `<div class="card c-coins"><h3>Coins this wallet launched <span class="count">${list.length}</span></h3><div class="tiles">${list.map((c, i) => `<a class="ctile" href="${linkFor(c.mint)}" data-ca="${esc(c.mint)}"${i >= LIM ? ' hidden' : ''}>${img(c.mint)}<span class="g"><span class="nm">${esc(c.name)}</span><span class="meta${earned[c.mint] >= 0.1 ? ' pos' : ''}">${earned[c.mint] ? `${solFmt(earned[c.mint])} SOL earned` : `peak ${usd(c.athMcapUsd)}`}</span></span></a>`).join('')}</div>${list.length > LIM ? `<button type="button" class="btn more" data-more>Show all ${list.length}</button>` : ''}</div>` : ''}
