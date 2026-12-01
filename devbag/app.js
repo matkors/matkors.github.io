@@ -1,4 +1,4 @@
-// Fee Receipts v3 UI. Vanilla JS. Data from the Fee Receipts API (Cloudflare Worker).
+// DevBag UI. Vanilla JS. Data from the DevBag API (Cloudflare Worker).
 (() => {
   const API = 'https://fee-receipts-api.dialbridge-booking-api.workers.dev';
   const $ = s => document.querySelector(s);
@@ -6,6 +6,7 @@
   const B58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let chart = null, share = null;
+  const LIM = matchMedia('(max-width: 640px)').matches ? 6 : 12;
 
   // ---------- helpers ----------
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -61,8 +62,8 @@
     g.fillStyle = s.color || '#5ef0b0'; g.font = '600 128px "JetBrains Mono"'; g.fillText(s.value, 74, 390);
     g.fillStyle = '#c9cddb'; g.font = '500 34px "JetBrains Mono"'; g.fillText(s.usd || '', 80, 482);
     g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(80, 560, W - 160, 1);
-    g.fillStyle = '#5ef0b0'; g.font = '700 26px Sora'; g.fillText('Fee Receipts', 80, 610);
-    g.fillStyle = '#9aa0b4'; g.font = '500 22px "JetBrains Mono"'; g.textAlign = 'right'; g.fillText('matviykorsunskiy.me/fee-receipts', W - 80, 610);
+    g.fillStyle = '#5ef0b0'; g.font = '700 26px Sora'; g.fillText('DevBag', 80, 610);
+    g.fillStyle = '#9aa0b4'; g.font = '500 22px "JetBrains Mono"'; g.textAlign = 'right'; g.fillText('matviykorsunskiy.me/devbag', W - 80, 610);
     return new Promise(res => c.toBlob(res, 'image/png'));
   }
   async function saveImage() {
@@ -71,7 +72,7 @@
     try {
       if (navigator.clipboard && window.ClipboardItem && matchMedia('(pointer: fine)').matches) { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); toast('Image copied. Paste it into your post.'); }
     } catch { /* download below */ }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `fee-receipts-${(share.file || 'coin').replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.png`; a.click();
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `devbag-${(share.file || 'coin').replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.png`; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }
 
@@ -86,14 +87,17 @@
     const more = e.target.closest('[data-more]');
     if (more) { document.querySelectorAll('.tiles [hidden]').forEach(r => r.hidden = false); more.remove(); }
     const sc = e.target.closest('[data-scroll]');
-    if (sc) { e.preventDefault(); if (document.body.classList.contains('has-result')) goHome(); glide(document.querySelector(sc.getAttribute('href'))); }
-    if (e.target.closest('[data-focus]')) { e.preventDefault(); if (document.body.classList.contains('has-result')) goHome(); scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' }); input.focus({ preventScroll: true }); }
+    if (sc) { e.preventDefault(); if (document.body.classList.contains('has-result')) goHome(false, true); glide(document.querySelector(sc.getAttribute('href'))); }
+    if (e.target.closest('[data-focus]')) { e.preventDefault(); if (document.body.classList.contains('has-result')) goHome(false, true); glide(0, () => input.focus({ preventScroll: true })); }
     if (e.target.closest('.brand')) { e.preventDefault(); goHome(); }
   });
-  function glide(el) {
-    if (!el) return;
-    const to = el.getBoundingClientRect().top + scrollY - 20, from = scrollY, t0 = performance.now(), dur = reduce ? 0 : 750;
-    const step = t => { const k = dur ? Math.min(1, (t - t0) / dur) : 1; scrollTo(0, from + (to - from) * (1 - Math.pow(1 - k, 4))); if (k < 1) requestAnimationFrame(step); };
+  // In-page moves always glide (Matt: buttons must scroll, never jump), even when the OS asks for reduced motion.
+  function glide(target, done) {
+    const to = typeof target === 'number' ? target : target ? target.getBoundingClientRect().top + scrollY - 20 : null;
+    if (to == null) return;
+    const from = scrollY, dist = to - from, t0 = performance.now(), dur = Math.min(900, 450 + Math.abs(dist) * 0.15);
+    if (Math.abs(dist) < 2) { done && done(); return; }
+    const step = t => { const k = Math.min(1, (t - t0) / dur); scrollTo(0, from + dist * (1 - Math.pow(1 - k, 4))); if (k < 1) requestAnimationFrame(step); else done && done(); };
     requestAnimationFrame(step);
   }
   form.addEventListener('submit', e => { e.preventDefault(); run(input.value); });
@@ -102,13 +106,13 @@
   const setError = msg => { err.textContent = msg || ''; err.hidden = !msg; };
   const parse = raw => (raw || '').trim().replace(/^https?:\/\/\S*?\/(coin\/|token\/|account\/|address\/)?/i, '').split(/[?#\s/]/)[0];
 
-  function goHome(fromHistory) {
+  function goHome(fromHistory, keepScroll) {
     document.body.classList.remove('has-result'); out.hidden = true; out.innerHTML = ''; setError(''); input.value = '';
     if (chart) { chart.remove(); chart = null; }
     if (!fromHistory) history.pushState(null, '', location.pathname);
-    document.title = 'Fee Receipts: see what the dev made';
+    document.title = "DevBag: check the dev's bag";
     const v = $('#demo'); if (v && !reduce) v.play().catch(() => {});
-    scrollTo(0, 0);
+    if (!keepScroll) scrollTo(0, 0);
   }
 
   // ---------- recent checks ----------
@@ -202,21 +206,30 @@
     // Money flow
     const sl = d.scorecard?.launcher, sr = d.scorecard?.feeReceiver;
     const cashIn = (d.cashOuts || []).filter(c => d.launchedAt && c.t >= Date.parse(d.launchedAt));
-    const walletV = a => `<a href="${linkFor(a)}" data-ca="${esc(a)}" title="See everything this wallet launched">${short(a)}</a><button type="button" class="copy" data-copy="${esc(a)}">Copy</button>`;
-    const launcherNode = d.launcher ? `<div class="fnode"><div class="k">Launch wallet</div><div class="v">${walletV(d.launcher)}</div><div class="d">${sl ? `Launched <strong>${sl.countIsMinimum ? 'at least ' : ''}${sl.launched.toLocaleString('en-US')}</strong> coin${sl.launched === 1 ? '' : 's'}` : ''}${d.launch && d.launch.devPct > 0 ? `. Bought <strong>${d.launch.devPct.toFixed(1)}%</strong> at launch` : ''}</div></div>` : '';
-    const coinNode = `<div class="fnode"><div class="k">This coin</div><div class="v">${img(d.mint)}${esc(d.name)}</div><div class="d">${usd(d.market.athMcapUsd)} peak</div></div>`;
-    let tail = '';
-    if (rcp === 'holders' || rcp === 'traders') tail = `<div class="farrow"><span>fees</span></div><div class="fnode mint"><div class="k">${rcp === 'holders' ? 'Holder rewards pool' : 'Cashback to traders'}</div><div class="v">${solFmt(e.thisCoinSol, 2)} SOL</div><div class="d">Not the dev</div></div>`;
-    else if (rcp === 'none') tail = `<div class="farrow"><span>fees</span></div><div class="fnode"><div class="k">Creator fee</div><div class="v">None</div><div class="d">Launched before creator fees</div></div>`;
-    else if (rcp === 'shared-unknown' || rcp === 'shared') tail = `<div class="farrow"><span>fees</span></div><div class="fnode mint"><div class="k">Fee sharing</div><div class="v">${(d.shares || d.shareholders).length} wallet${(d.shares || d.shareholders).length > 1 ? 's' : ''}</div><div class="d">${(d.shares || d.shareholders).slice(0, 3).map(x => `${short(x.wallet)} ${x.pct}%`).join(' · ')}</div></div>`;
-    else if (d.feeReceiver) tail = `<div class="farrow"><span>${solFmt(e.thisCoinSol, 1)} SOL</span></div><div class="fnode mint"><div class="k">${split ? 'Fee wallet (different from launcher)' : 'Fee wallet (same as launcher)'}</div><div class="v">${walletV(d.feeReceiver)}</div><div class="d"><strong>${solFmt(e.allCoinsSol, 1)} SOL</strong> from all its coins${split && sr ? `, launched ${sr.launched} itself` : ''}</div></div>`
-      + (cashIn.length ? `<div class="farrow"><span>cashed out</span></div><div class="fnode"><div class="k">Cash-outs since launch</div><div class="v">${cashIn.length}×</div><div class="d">${solFmt(cashIn.reduce((a, c) => a + c.sol, 0), 1)} SOL withdrawn (all its coins)</div></div>` : '');
-    const flow = `<div class="card c-flow"><h3>Where the money goes</h3><div class="flow">${launcherNode}${launcherNode ? '<div class="farrow"><span>launched</span></div>' : ''}${coinNode}${tail}</div>
+    const walletV = a => `<a href="${linkFor(a)}" data-ca="${esc(a)}" title="See everything this wallet launched">${short(a)}</a>`;
+    const ICO = { wallet: '<svg viewBox="0 0 24 24"><path d="M4 7h16v12H4zM4 7l2-3h12l2 3M15 13h2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
+      fee: '<svg viewBox="0 0 24 24"><path d="M3 7h15a3 3 0 0 1 3 3v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7l12-3v3M17 13h1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
+      out: '<svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+      people: '<svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5M16 6.5a3 3 0 0 1 0 5.6M18 14.8c1.4.6 2.3 2 2.6 4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>' };
+    const node = (ico, k, v, em, hot) => `<div class="mf-node${hot ? ' hot' : ''}">${ico}<div><small>${k}</small><b>${v}</b>${em ? `<em>${em}</em>` : ''}</div></div>`;
+    const link = (label, hot) => `<div class="mf-link${hot ? ' hot' : ''}"><i></i><span>${label}</span></div>`;
+    const ic = k => `<span class="mf-ico">${ICO[k]}</span>`;
+    const parts = [];
+    if (d.launcher) parts.push(node(ic('wallet'), 'Launch wallet', walletV(d.launcher), sl ? `${sl.countIsMinimum ? 'at least ' : ''}${sl.launched.toLocaleString('en-US')} coin${sl.launched === 1 ? '' : 's'}${d.launch && d.launch.devPct > 0 ? `, bought ${d.launch.devPct.toFixed(1)}% at launch` : ''}` : ''), link('launched'));
+    parts.push(node(img(d.mint), 'The coin', esc(d.name), `${usd(d.market.athMcapUsd)} peak`));
+    if (rcp === 'holders' || rcp === 'traders') parts.push(link('fees', true), node(ic('people'), rcp === 'holders' ? 'Holder rewards' : 'Cashback to traders', `${solFmt(e.thisCoinSol, 2)} SOL`, 'not the dev', true));
+    else if (rcp === 'none') parts.push(link('fees'), node(ic('fee'), 'Creator fee', 'None', 'launched before creator fees'));
+    else if (rcp === 'shared-unknown' || rcp === 'shared') { const sh = d.shares || d.shareholders; parts.push(link('fees', true), node(ic('people'), 'Fee sharing', `${sh.length} wallet${sh.length > 1 ? 's' : ''}`, sh.slice(0, 2).map(x => `${short(x.wallet)} ${x.pct}%`).join(' · '), true)); }
+    else if (d.feeReceiver) {
+      parts.push(link(`${solFmt(e.thisCoinSol, 1)} SOL`, true), node(ic('fee'), split ? 'Separate fee wallet' : 'Fee wallet (the launcher)', walletV(d.feeReceiver), `${solFmt(e.allCoinsSol, 1)} SOL from all its coins`, true));
+      if (cashIn.length) parts.push(link('cashed out'), node(ic('out'), 'Cash-outs since launch', `${cashIn.length} time${cashIn.length > 1 ? 's' : ''}`, `${solFmt(cashIn.reduce((a, c) => a + c.sol, 0), 1)} SOL out (all its coins)`));
+    }
+    const flow = `<div class="card c-flow"><h3>Where the money goes</h3><div class="mflow">${parts.join('')}</div>
       ${d.launch ? `<p class="note">${d.launch.bundledWallets ? `${d.launch.bundledWallets} other wallet${d.launch.bundledWallets > 1 ? 's' : ''} bought ${d.launch.bundledPct.toFixed(1)}% in the launch transaction. ` : ''}<a href="https://solscan.io/tx/${esc(d.launch.tx)}" target="_blank" rel="noopener">See the launch transaction</a></p>` : ''}</div>`;
 
     // More coins
     const list = (d.devHistory?.launcher?.coins || []).filter(c => c.mint !== d.mint).sort((a, b) => (b.created || 0) - (a.created || 0));
-    const coins = list.length ? `<div class="card c-coins"><h3>More from this launch wallet <span class="count">${list.length}</span></h3><div class="tiles">${list.map((c, i) => `<a class="ctile" href="${linkFor(c.mint)}" data-ca="${esc(c.mint)}"${i >= 12 ? ' hidden' : ''}>${img(c.mint)}<span class="g"><span class="nm">${esc(c.name)}</span><span class="meta">peak ${usd(c.athMcapUsd)} · ${c.created ? ago(c.created) : ''}</span></span></a>`).join('')}</div>${list.length > 12 ? `<button type="button" class="btn more" data-more>Show all ${list.length}</button>` : ''}</div>` : '';
+    const coins = list.length ? `<div class="card c-coins"><h3>More from this launch wallet <span class="count">${list.length}</span></h3><div class="tiles">${list.map((c, i) => `<a class="ctile" href="${linkFor(c.mint)}" data-ca="${esc(c.mint)}"${i >= LIM ? ' hidden' : ''}>${img(c.mint)}<span class="g"><span class="nm">${esc(c.name)}</span><span class="meta">peak ${usd(c.athMcapUsd)}<span class="age"> · ${c.created ? ago(c.created) : ''}</span></span></span></a>`).join('')}</div>${list.length > LIM ? `<button type="button" class="btn more" data-more>Show all ${list.length}</button>` : ''}</div>` : '';
 
     out.innerHTML = `<div class="dash">
       <div class="card c-head">${img(d.mint, 'ci')}<div><div class="c-title">${esc(d.name)}<span class="sym">$${esc(d.symbol)}</span></div><div class="c-tags">${tags}</div></div><div class="c-links">${links}</div></div>
@@ -227,7 +240,7 @@
       <div class="card c-chart"><h3>Market cap</h3><div id="chart" role="img" aria-label="Market cap chart for ${esc(d.name)}"></div>${cashIn.length && rcp === 'dev' ? '<div class="legend"><span><i></i>Fee wallet cashed out (can include fees from its other coins)</span></div>' : ''}</div>
       ${flow}${coins}</div>`;
     out.hidden = false;
-    document.title = `${d.name}: ${rcp === 'dev' ? `dev made ${solFmt(e.thisCoinSol, 2)} SOL` : 'who gets the fees'} · Fee Receipts`;
+    document.title = `${d.name}: ${rcp === 'dev' ? `dev made ${solFmt(e.thisCoinSol, 2)} SOL` : 'who gets the fees'} · DevBag`;
     drawChart(d, rcp === 'dev' ? cashIn : []);
   }
 
@@ -253,10 +266,10 @@
         <div class="actions"><a class="btn primary" target="_blank" rel="noopener" href="${esc(xUrl)}">Post on X</a><button type="button" class="btn" data-save>Share image</button><button type="button" class="btn" data-share>Copy link</button></div></div>
       <div class="card c-flags"><h3>Track record</h3>${flags.length ? `<ul class="flags">${flags.map(f => `<li class="flag ${f.c}">${esc(f.t)}</li>`).join('')}</ul>` : '<div class="clean">Nothing unusual in its launch history.</div>'}
         ${sc ? `<div class="stats"><div class="stat"><b>${sc.launched.toLocaleString('en-US')}</b><span>Coins</span></div><div class="stat"><b>${sc.graduated}/${sc.sampled}</b><span>Graduated</span></div><div class="stat"><b>${usd(sc.bestAthUsd)}</b><span>Best peak</span></div></div>` : ''}</div>
-      ${list.length ? `<div class="card c-coins"><h3>Coins this wallet launched <span class="count">${list.length}</span></h3><div class="tiles">${list.map((c, i) => `<a class="ctile" href="${linkFor(c.mint)}" data-ca="${esc(c.mint)}"${i >= 12 ? ' hidden' : ''}>${img(c.mint)}<span class="g"><span class="nm">${esc(c.name)}</span><span class="meta${earned[c.mint] >= 0.1 ? ' pos' : ''}">${earned[c.mint] ? `${solFmt(earned[c.mint])} SOL earned` : `peak ${usd(c.athMcapUsd)}`}</span></span></a>`).join('')}</div>${list.length > 12 ? `<button type="button" class="btn more" data-more>Show all ${list.length}</button>` : ''}</div>` : ''}
+      ${list.length ? `<div class="card c-coins"><h3>Coins this wallet launched <span class="count">${list.length}</span></h3><div class="tiles">${list.map((c, i) => `<a class="ctile" href="${linkFor(c.mint)}" data-ca="${esc(c.mint)}"${i >= LIM ? ' hidden' : ''}>${img(c.mint)}<span class="g"><span class="nm">${esc(c.name)}</span><span class="meta${earned[c.mint] >= 0.1 ? ' pos' : ''}">${earned[c.mint] ? `${solFmt(earned[c.mint])} SOL earned` : `peak ${usd(c.athMcapUsd)}`}</span></span></a>`).join('')}</div>${list.length > LIM ? `<button type="button" class="btn more" data-more>Show all ${list.length}</button>` : ''}</div>` : ''}
     </div>`;
     out.hidden = false;
-    document.title = `Dev wallet ${short(d.wallet)}: made ${solFmt(e.allCoinsSol, 1)} SOL · Fee Receipts`;
+    document.title = `Dev wallet ${short(d.wallet)}: made ${solFmt(e.allCoinsSol, 1)} SOL · DevBag`;
   }
 
   function drawChart(d, cashIn) {
@@ -271,7 +284,7 @@
       rightPriceScale: { borderVisible: false, mode: LightweightCharts.PriceScaleMode.Logarithmic },
       timeScale: { borderVisible: false, timeVisible: true },
       crosshair: { vertLine: { labelBackgroundColor: '#262a3a' }, horzLine: { labelBackgroundColor: '#262a3a' } },
-      handleScroll: { vertTouchDrag: false },
+      handleScroll: false, handleScale: false,
     });
     const series = chart.addAreaSeries({ lineColor: 'rgb(94, 240, 176)', topColor: 'rgba(94, 240, 176, 0.25)', bottomColor: 'rgba(94, 240, 176, 0)', lineWidth: 2, priceFormat: { type: 'custom', formatter: v => usd(v), minMove: 1 } });
     series.setData(bars.map(b => ({ time: Math.floor(b.t / 1000), value: b.c * 1e9 })));
@@ -282,27 +295,36 @@
     chart.timeScale().fitContent();
   }
 
-  // ---------- trending ----------
-  const who = { dev: 'Dev', holders: 'Holders', shared: 'Fee split', traders: 'Traders', other: 'Not pump.fun' };
+  // ---------- trending: top 3 earners as cards, the rest as a slim list ----------
+  const toWho = { dev: 'to the dev', holders: 'to holders', shared: 'fee split', traders: 'to traders', other: 'not pump.fun' };
   async function loadTrending() {
     try {
       const { data } = await getJSON('/api/trending');
-      const t = data.coins || [];
+      const t = (data.coins || []).filter(c => c.recipient !== 'other');
       if (!t.length) { $('#trend-note').textContent = "pump.fun's trending board didn't load. Refresh in a minute."; return; }
       $('#trend-note').textContent = `Live from pump.fun · updated ${new Date(data.asOf).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
       const paid = t.filter(c => c.recipient === 'dev' && c.feeSol > 0).sort((a, b) => b.feeSol - a.feeSol)[0];
       if (paid) $('#pill-text').textContent = `Right now: ${paid.name}'s dev has made ${solFmt(paid.feeSol, 0)} SOL`;
-      // live ticker under the video: every trending pump.fun coin and who got paid (list doubled for a seamless loop)
-      const tk = t.filter(c => c.feeSol > 0 && (c.recipient === 'dev' || c.recipient === 'holders')).map(c => `<a class="tk" href="${linkFor(c.mint)}" data-ca="${esc(c.mint)}">${img(c.mint)}${esc(c.name)} <span>${c.recipient === 'dev' ? 'dev made' : 'holders got'}</span> <b class="${c.recipient === 'dev' ? '' : 'sky'}">${solFmt(c.feeSol, 0)} SOL</b></a>`).join('');
+      const tk = t.filter(c => c.feeSol > 0 && (c.recipient === 'dev' || c.recipient === 'holders')).map(c => `<a class="tk" href="${linkFor(c.mint)}" data-ca="${esc(c.mint)}">${img(c.mint, 'av')}${esc(c.name)} <span>${c.recipient === 'dev' ? 'dev made' : 'holders got'}</span> <b class="${c.recipient === 'dev' ? '' : 'hold'}">${solFmt(c.feeSol, 0)} SOL</b></a>`).join('');
       if (tk) { $('#tk-track').innerHTML = tk + tk; $('#ticker').hidden = false; }
-      $('#board').innerHTML = `<div class="thead"><span>#</span><span>Coin</span><span>Market cap</span><span>Fees earned</span><span>Who gets them</span></div>` +
-        t.map((c, i) => `<a class="trow" href="${linkFor(c.mint)}" data-ca="${esc(c.mint)}"><span class="rank">${i + 1}</span>
-          <span class="cc">${img(c.mint)}<span><span class="nm">${esc(c.name)}</span><span class="sub">$${esc(c.symbol)} · ${c.created ? ago(c.created) + ' old' : ''}</span></span></span>
-          <span class="mono-r">${usd(c.mcapUsd)}</span>
-          <span class="fee${c.recipient === 'dev' && c.feeSol > 0 ? ' pos' : ''}">${c.recipient === 'other' ? 'n/a' : c.recipient === 'shared' && !c.feeSol ? 'Split' : solFmt(c.feeSol, 2) + ' SOL'}<small>${c.feeUsd ? usd(c.feeUsd) : ''}</small><small class="who-m b-txt-${c.recipient}">${{ dev: 'to the dev', holders: 'to holders', shared: 'fee split', traders: 'to traders', other: 'not pump.fun' }[c.recipient] || ''}</small></span>
-          <span class="badge b-${c.recipient}">${who[c.recipient] || 'Dev'}</span></a>`).join('');
+      const ranked = t.slice().sort((a, b) => b.feeSol - a.feeSol);
+      const valOf = c => c.recipient === 'shared' && !c.feeSol ? 'Split' : `${solFmt(c.feeSol, c.feeSol >= 100 ? 0 : 1)} SOL`;
+      const cls = c => c.feeSol > 0 ? (c.recipient === 'holders' ? 'hold' : '') : 'dim';
+      $('#podium').innerHTML = ranked.slice(0, 3).map((c, i) => `<a class="pcard" href="${linkFor(c.mint)}" data-ca="${esc(c.mint)}" style="--art:url('${imgUrl(esc(c.mint))}')">
+          <span class="pc-rank">#${i + 1}</span>
+          <div class="pc-top">${img(c.mint)}<div><div class="pc-name">${esc(c.name)}</div><div class="pc-sub">${usd(c.mcapUsd)} mcap<span class="pc-age">${c.created ? ` · ${ago(c.created)} old` : ''}</span></div></div></div>
+          <div class="pc-val"><span>${c.recipient === 'dev' ? 'Dev made' : c.recipient === 'holders' ? 'Holders got' : 'Fees'}</span><b class="${cls(c)}">${valOf(c)}</b></div></a>`).join('');
+      $('#board').innerHTML = ranked.slice(3).map((c, i) => `<a class="brow" href="${linkFor(c.mint)}" data-ca="${esc(c.mint)}"><span class="rank">${i + 4}</span>
+          <span class="cc">${img(c.mint, 'av')}<span class="nm">${esc(c.name)}</span></span>
+          <span class="val ${c.feeSol > 0 ? 'c-' + c.recipient : 'c-zero'}">${valOf(c)}<small class="c-${c.recipient}">${toWho[c.recipient] || ''}</small></span></a>`).join('');
+      $('#board').hidden = ranked.length <= 3;
     } catch { $('#trend-note').textContent = "Couldn't load the trending board."; }
   }
+
+  // ---------- recount ledger: a real sample of PumpMeme trades (pump.fun trade tape, Dec 1 2026) ----------
+  const LEDGER = [["26hZ…tFsf","sell","0.048"],["amWz…sksi","sell","1.598"],["2LqW…zpuH","sell","0.308"],["4zku…GcCk","buy","0.197"],["2eae…HrVA","sell","0.174"],["4FVa…RWA9","sell","0.293"],["5jeT…zv5x","sell","0.888"],["FeQa…4Z3M","buy","0.900"],["QW33…waM9","buy","0.296"],["2DeT…XJLC","buy","1.681"],["3i9b…Z3GL","buy","0.099"],["3H4J…rRtE","buy","0.049"],["3RD4…ELPV","buy","0.151"],["2FBj…VntG","sell","0.126"],["3wEy…FmAK","sell","0.075"],["diLw…7oBs","sell","0.070"],["4DwC…dkNS","buy","0.102"],["45mR…GgLg","buy","0.102"]];
+  const lg = $('#lg-track');
+  if (lg) { const rows = LEDGER.map(([tx, side, sol]) => `<div class="lg-row"><span>${tx}</span><span class="${side === 'buy' ? 'c-dev' : 'c-shared'}">${side}</span><span>${sol} SOL</span></div>`).join(''); lg.innerHTML = rows + rows; }
 
   // ---------- boot ----------
   showRecent();
@@ -310,6 +332,14 @@
   setInterval(() => { if (!document.hidden && !document.body.classList.contains('has-result')) loadTrending(); }, 120000);
   const v = $('#demo');
   if (v) { v.muted = true; if (reduce) v.removeAttribute('autoplay'); else if (!new URLSearchParams(location.search).get('ca')) { const p = () => v.play().catch(() => {}); p(); v.addEventListener('canplay', p, { once: true }); } }
+  // sound: the film autoplays muted; one tap restarts it from the top with voice and music
+  const snd = $('#snd');
+  if (snd && v) snd.addEventListener('click', () => {
+    const on = v.muted;
+    v.muted = !on; snd.setAttribute('aria-pressed', String(on)); snd.querySelector('span').textContent = on ? 'Sound off' : 'Sound on';
+    snd.setAttribute('aria-label', on ? 'Mute' : 'Play with sound');
+    if (on) { v.currentTime = 0; v.play().catch(() => {}); }
+  });
   const initial = new URLSearchParams(location.search).get('ca');
   if (initial) { input.value = initial; run(initial, true); }
 })();
