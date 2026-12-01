@@ -332,6 +332,14 @@
   const lg = $('#lg-track');
   if (lg) { const rows = LEDGER.map(([tx, side, sol]) => `<div class="lg-row"><span>${tx}</span><span class="${side === 'buy' ? 'c-dev' : 'c-shared'}">${side}</span><span>${sol} SOL</span></div>`).join(''); lg.innerHTML = rows + rows; }
 
+  // ---------- live loops: tiles animate only while on screen; numbers count up when they appear ----------
+  const countUp = el => { const to = +el.dataset.count, dec = el.dataset.dec ? +el.dataset.dec : (String(el.dataset.count).split('.')[1] || '').length, t0 = performance.now(), dur = 1400;
+    const step = t => { const k = Math.min(1, (t - t0) / dur), v = to * (1 - Math.pow(1 - k, 3)); el.textContent = v.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }); if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); };
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(es => es.forEach(e => { e.target.classList.toggle('in', e.isIntersecting); if (e.isIntersecting && !e.target.dataset.counted) { e.target.dataset.counted = 1; e.target.querySelectorAll('[data-count]').forEach(countUp); } }), { threshold: 0.25 });
+    document.querySelectorAll('.tile, .verify').forEach(el => io.observe(el));
+  } else document.querySelectorAll('.tile').forEach(el => el.classList.add('in'));
+
   // ---------- boot ----------
   showRecent();
   loadTrending();

@@ -1,4 +1,4 @@
-// DevBag coin list: /api/explore with search, sort, who and period. Filters live in the URL so a view can be shared.
+// DevBag coin leaderboard: search, clickable column sorting (click again to flip), who + period filters. State lives in the URL.
 (() => {
   const API = 'https://fee-receipts-api.dialbridge-booking-api.workers.dev';
   const $ = s => document.querySelector(s);
@@ -8,62 +8,76 @@
   const ago = t => { if (!t) return ''; const m = Math.max(1, Math.round((Date.now() - t) / 60000)); return m < 60 ? `${m}m` : m < 1440 ? `${Math.round(m / 60)}h` : `${Math.round(m / 1440)}d`; };
   const who = { dev: 'to the dev', holders: 'to holders', traders: 'to traders', shared: 'fee split', none: 'no creator fee' };
   const img = m => `<img src="https://images.pump.fun/coin-image/${esc(m)}?variant=86x86" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ph'}))">`;
+  const DEF_DIR = { fees: 'desc', new: 'desc', mcap: 'desc', peak: 'desc', name: 'asc' };
 
   const url = new URLSearchParams(location.search);
-  const state = { sort: url.get('sort') || 'fees', who: url.get('who') || '', period: url.get('period') || '', q: url.get('q') || '', offset: 0 };
-  let busy = false, reqId = 0;
+  const state = { sort: url.get('sort') || 'fees', dir: url.get('dir') || DEF_DIR[url.get('sort') || 'fees'], who: url.get('who') || '', period: url.get('period') || '', q: url.get('q') || '', offset: 0, max: 0 };
+  let reqId = 0, busy = false;
 
-  function syncButtons() {
+  function sync() {
     document.querySelectorAll('.seg').forEach(g => g.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === state[g.dataset.key]))));
+    document.querySelectorAll('.sorth').forEach(b => { const on = b.dataset.sort === state.sort; b.classList.toggle('on', on); b.dataset.dir = on ? state.dir : ''; b.setAttribute('aria-sort', on ? (state.dir === 'asc' ? 'ascending' : 'descending') : 'none'); });
+    const v = `${state.sort}:${state.dir}`, sel = $('#sortm');
+    if (![...sel.options].some(o => o.value === v)) sel.add(new Option('Custom sort', v)); sel.value = v;
     $('#exq').value = state.q;
   }
   function pushUrl() {
     const p = new URLSearchParams();
-    for (const k of ['sort', 'who', 'period', 'q']) if (state[k] && !(k === 'sort' && state[k] === 'fees')) p.set(k, state[k]);
+    if (state.sort !== 'fees') p.set('sort', state.sort); if (state.dir !== DEF_DIR[state.sort]) p.set('dir', state.dir);
+    for (const k of ['who', 'period', 'q']) if (state[k]) p.set(k, state[k]);
     history.replaceState(null, '', location.pathname + (p.toString() ? '?' + p : ''));
   }
+  const medalOk = () => state.sort === 'fees' && state.dir === 'desc' && !state.q;
   function row(c, i) {
-    const earned = c.recipient === 'none' ? '<b class="z">none</b>' : `<b class="${c.fee_sol > 0 ? 'c-' + c.recipient : 'z'}">${sol(c.fee_sol)} SOL</b>`;
-    return `<a class="xrow" href="./?ca=${esc(c.mint)}">
-      <span class="rank">${i + 1}</span>
-      <span class="cc">${img(c.mint)}<span class="g"><span class="nm">${esc(c.name || '?')}</span><span class="sub">$${esc(c.symbol)}${c.created ? ` · ${ago(c.created)} old` : ''}</span></span></span>
+    const rank = i + 1, medal = medalOk() && rank <= 3 ? ` m${rank}` : '';
+    const pct = state.max > 0 ? Math.max(1.5, Math.min(100, (c.fee_sol / state.max) * 100)) : 0;
+    const earned = c.recipient === 'none' ? '<b class="z">none</b>' : `<b class="${c.fee_sol > 0 ? 'c-' + c.recipient : 'z'}">${sol(c.fee_sol)} <em>SOL</em></b>`;
+    return `<a class="r2${medal}" href="./?ca=${esc(c.mint)}" style="--p:${pct.toFixed(1)}%">
+      <span class="rk">${rank}</span>
+      <span class="cc">${img(c.mint)}<span class="g"><span class="nm">${esc(c.name || '?')}</span><span class="sub">$${esc(c.symbol)}${c.created ? ` · ${ago(c.created)}` : ''}${c.graduated ? '<span class="grad"> · graduated</span>' : ''}</span></span></span>
       <span class="num">${usd(c.mcap_usd)}</span>
       <span class="num">${usd(c.ath_usd)}</span>
-      <span class="whob c-${c.recipient}">${who[c.recipient] || ''}</span>
-      <span class="earn">${earned}<small>${c.fee_usd > 0 ? usd(c.fee_usd) : ''}<span class="m-only c-${c.recipient}"> ${who[c.recipient] || ''}</span></small></span></a>`;
+      <span class="num whob c-${c.recipient}">${who[c.recipient] || ''}</span>
+      <span class="earn"><span class="bar" aria-hidden="true"></span>${earned}<small>${c.fee_usd > 0 ? usd(c.fee_usd) : ''}<span class="m-only c-${c.recipient}">${c.fee_usd > 0 ? ' · ' : ''}${who[c.recipient] || ''}</span></small></span></a>`;
   }
   async function load(append) {
     if (busy && append) return;
     busy = true; const id = ++reqId;
-    if (!append) { state.offset = 0; $('#rows').innerHTML = Array.from({ length: 8 }, () => '<div class="xrow skelrow"><span></span><span class="skel" style="height:38px"></span></div>').join(''); }
-    const p = new URLSearchParams({ sort: state.sort, limit: '30', offset: String(state.offset) });
+    if (!append) { state.offset = 0; $('#rows').innerHTML = Array.from({ length: 10 }, () => '<div class="r2 sk"><span></span><span class="skel" style="height:40px;border-radius:12px"></span></div>').join(''); }
+    const p = new URLSearchParams({ sort: state.sort, dir: state.dir, limit: '30', offset: String(state.offset) });
     if (state.who) p.set('who', state.who); if (state.period) p.set('period', state.period); if (state.q) p.set('q', state.q);
     try {
       const r = await fetch(`${API}/api/explore?${p}`); const d = await r.json();
       if (id !== reqId) return;
       if (d.error) throw new Error(d.error);
+      if (!append) state.max = Math.max(0, ...d.coins.map(c => c.fee_sol || 0));
       const html = d.coins.map((c, i) => row(c, state.offset + i)).join('');
       if (append) $('#rows').insertAdjacentHTML('beforeend', html); else $('#rows').innerHTML = html;
       state.offset += d.coins.length;
       $('#empty').hidden = d.total > 0;
       $('#more').hidden = state.offset >= d.total;
-      $('#count').textContent = d.total ? `Showing ${state.offset.toLocaleString('en-US')} of ${d.total.toLocaleString('en-US')}` : '';
+      $('#count').textContent = d.total ? `${state.offset.toLocaleString('en-US')} of ${d.total.toLocaleString('en-US')} coins` : '';
       const s = d.stats || {};
-      $('#st-n').textContent = (s.n || 0).toLocaleString('en-US');
-      $('#st-sol').textContent = Math.round(s.devsol || 0).toLocaleString('en-US');
-      $('#st-today').textContent = (s.today || 0).toLocaleString('en-US');
+      countTo($('#st-n'), s.n || 0); countTo($('#st-sol'), Math.round(s.devsol || 0)); countTo($('#st-today'), s.today || 0);
     } catch (e) {
       if (id === reqId) $('#rows').innerHTML = `<p class="ex-empty">The list didn't load. Refresh in a moment.</p>`;
     } finally { if (id === reqId) busy = false; }
   }
+  function countTo(el, to) {
+    const from = +(el.dataset.v || 0); el.dataset.v = to; if (from === to) { el.textContent = to.toLocaleString('en-US'); return; }
+    const t0 = performance.now(), step = t => { const k = Math.min(1, (t - t0) / 900), v = Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3))); el.textContent = v.toLocaleString('en-US'); if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step);
+  }
 
-  document.querySelectorAll('.seg').forEach(g => g.addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
-    state[g.dataset.key] = b.dataset.v; syncButtons(); pushUrl(); load(false);
+  document.querySelectorAll('.seg').forEach(g => g.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state[g.dataset.key] = b.dataset.v; sync(); pushUrl(); load(false); }));
+  document.querySelectorAll('.sorth').forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.sort;
+    if (state.sort === k) state.dir = state.dir === 'asc' ? 'desc' : 'asc'; else { state.sort = k; state.dir = DEF_DIR[k]; }
+    sync(); pushUrl(); load(false);
   }));
+  $('#sortm').addEventListener('change', e => { const [s, d] = e.target.value.split(':'); state.sort = s; state.dir = d; sync(); pushUrl(); load(false); });
   let t = null;
-  $('#exq').addEventListener('input', e => { clearTimeout(t); t = setTimeout(() => { state.q = e.target.value.trim(); pushUrl(); load(false); }, 300); });
+  $('#exq').addEventListener('input', e => { clearTimeout(t); t = setTimeout(() => { state.q = e.target.value.trim(); pushUrl(); load(false); }, 280); });
   $('#exf').addEventListener('submit', e => { e.preventDefault(); clearTimeout(t); state.q = $('#exq').value.trim(); pushUrl(); load(false); });
   $('#more').addEventListener('click', () => load(true));
-  syncButtons(); load(false);
+  sync(); load(false);
 })();

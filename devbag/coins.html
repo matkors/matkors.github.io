@@ -15,8 +15,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://fee-receipts-api.dialbridge-booking-api.workers.dev" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=14">
-  <script src="coins.js?v=2" defer></script>
+  <link rel="stylesheet" href="styles.css?v=17">
+  <script src="coins.js?v=4" defer></script>
 </head>
 <body class="coins-page">
   <div class="glow" aria-hidden="true"></div>
@@ -37,19 +37,16 @@
       </div>
     </section>
 
-    <section class="ex-tools" aria-label="Search and filters">
-      <form class="search ex-search" id="exf" autocomplete="off" role="search">
-        <svg class="search-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-        <label class="sr" for="exq">Search coins</label>
-        <input id="exq" type="search" spellcheck="false" placeholder="Search a coin, ticker, CA or dev wallet">
-      </form>
-      <div class="ex-filters">
-        <div class="seg" role="group" aria-label="Sort by" data-key="sort">
-          <button type="button" data-v="fees" aria-pressed="true">Top earners</button>
-          <button type="button" data-v="new" aria-pressed="false">Newest</button>
-          <button type="button" data-v="mcap" aria-pressed="false">Market cap</button>
-          <button type="button" data-v="peak" aria-pressed="false">Peak</button>
-        </div>
+    <section class="board2" aria-label="Coin leaderboard">
+      <div class="b2-top">
+        <form class="b2-search" id="exf" autocomplete="off" role="search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <label class="sr" for="exq">Search coins</label>
+          <input id="exq" type="search" spellcheck="false" placeholder="Search coin, ticker, CA or dev wallet">
+        </form>
+        <label class="b2-sortm"><span class="sr">Sort by</span>
+          <select id="sortm"><option value="fees:desc">Top earners</option><option value="new:desc">Newest</option><option value="mcap:desc">Market cap</option><option value="peak:desc">Peak</option><option value="fees:asc">Lowest earners</option><option value="name:asc">Name A–Z</option></select>
+        </label>
         <div class="seg" role="group" aria-label="Who gets the fees" data-key="who">
           <button type="button" data-v="" aria-pressed="true">All</button>
           <button type="button" data-v="dev" aria-pressed="false">To the dev</button>
@@ -59,14 +56,18 @@
           <button type="button" data-v="24h" aria-pressed="false">24h</button>
           <button type="button" data-v="7d" aria-pressed="false">7d</button>
           <button type="button" data-v="30d" aria-pressed="false">30d</button>
-          <button type="button" data-v="" aria-pressed="true">All time</button>
+          <button type="button" data-v="" aria-pressed="true">All</button>
         </div>
       </div>
-    </section>
-
-    <section class="ex-list" aria-live="polite">
-      <div class="ex-cols" aria-hidden="true"><span>#</span><span>Coin</span><span>Market cap</span><span>Peak</span><span>Who gets fees</span><span>Earned</span></div>
-      <div id="rows"></div>
+      <div class="b2-cols" role="row">
+        <span>#</span>
+        <button type="button" class="sorth" data-sort="name">Coin<i></i></button>
+        <button type="button" class="sorth num" data-sort="mcap">Market cap<i></i></button>
+        <button type="button" class="sorth num" data-sort="peak">Peak<i></i></button>
+        <span class="num">Who gets fees</span>
+        <button type="button" class="sorth num" data-sort="fees">Earned<i></i></button>
+      </div>
+      <div id="rows" aria-live="polite"></div>
       <p class="ex-empty" id="empty" hidden>No coins match that yet. The list grows every 10 minutes, and every coin anyone checks gets added.</p>
       <div class="ex-more"><button type="button" class="btn" id="more" hidden>Load more</button><span class="ex-count" id="count"></span></div>
     </section>

@@ -16,9 +16,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://fee-receipts-api.dialbridge-booking-api.workers.dev" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=14">
+  <link rel="stylesheet" href="styles.css?v=17">
   <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js" defer></script>
-  <script src="app.js?v=15" defer></script>
+  <script src="app.js?v=16" defer></script>
 </head>
 <body>
   <div class="glow" aria-hidden="true"></div>
@@ -79,7 +79,7 @@
           <article class="tile t-earn">
             <header class="t-head"><img src="https://images.pump.fun/coin-image/6wypr7QfYzmN3aQ7JnCXLgBWCQZDJ2uGGHuw3Kq7pump?variant=86x86" alt=""><div><h3>Exact earnings, day by day</h3><p>Only the fees from the coin you pasted. This is KarenBench's dev.</p></div></header>
             <div class="echart" role="img" aria-label="KarenBench dev fees per day: Nov 28 171.6 SOL, Nov 29 90.5, Nov 30 65.3, Dec 1 38.1. Total 365.39 SOL.">
-              <div class="ec-total"><span>Total to the dev</span><b>365.39 SOL</b></div>
+              <div class="ec-total"><span>Total to the dev</span><b><span data-count="365.39" data-dec="2">365.39</span> SOL</b></div>
               <div class="ec-plot">
                 <div class="ec-grid"><i></i><i></i><i></i></div>
                 <div class="ec-col top" style="--h:100%"><em>171.6</em><i></i><span>Nov 28</span></div>
@@ -117,9 +117,19 @@
           <article class="tile t-share">
             <h3>Made to be posted</h3>
             <p>One tap, one clean image for X.</p>
-            <div class="mini-share" aria-hidden="true"><div class="ms-top"><img src="https://images.pump.fun/coin-image/93uamrbDerKbUh8MSjNF1wDtxYvEUD1CS9BcHn1apump?variant=86x86" alt="">PumpMeme</div><div class="ms-lb">Earned by the dev</div><div class="ms-big">200.89 SOL</div></div>
+            <div class="mini-share" aria-hidden="true"><div class="ms-top"><img src="https://images.pump.fun/coin-image/93uamrbDerKbUh8MSjNF1wDtxYvEUD1CS9BcHn1apump?variant=86x86" alt="">PumpMeme</div><div class="ms-lb">Earned by the dev</div><div class="ms-big">200.89 SOL</div><span class="ms-toast">Image copied</span></div>
           </article>
         </div>
+      </section>
+
+      <section class="sec phone-sec" aria-labelledby="h-phone">
+        <div class="ps-copy">
+          <h2 id="h-phone">The whole story, <span class="hl">in two seconds.</span></h2>
+          <p>Paste a coin on your phone and get the dev's earnings, the chart with every cash-out, the money trail, the red flags and the dev's other coins. This is KarenBench, live.</p>
+          <ul class="ps-list"><li>Exact SOL the dev made from that coin</li><li>Every cash-out on the chart</li><li>Bundled launches and dev buys</li><li>Everything else the dev launched</li></ul>
+          <a class="btn primary big" href="./?ca=6wypr7QfYzmN3aQ7JnCXLgBWCQZDJ2uGGHuw3Kq7pump" data-ca="6wypr7QfYzmN3aQ7JnCXLgBWCQZDJ2uGGHuw3Kq7pump">Open KarenBench</a>
+        </div>
+        <div class="phone" aria-hidden="true"><div class="ph-notch"></div><div class="ph-screen"><img src="phone-result.webp" alt="" loading="lazy"></div></div>
       </section>
 
       <section class="sec" id="how" aria-labelledby="h-how">
@@ -128,9 +138,9 @@
             <h2 id="h-how">Not an estimate. A recount.</h2>
             <p>For PumpMeme we pulled every one of its trades straight from Solana and added up the dev's fee on each one.</p>
             <div class="v-match">
-              <div><span>pump.fun says</span><b>200.893396</b></div>
+              <div><span>pump.fun says</span><b data-count="200.893396">200.893396</b></div>
               <div class="v-eq" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-              <div><span>Solana says</span><b>200.893396</b></div>
+              <div><span>Solana says</span><b data-count="200.893396">200.893396</b></div>
             </div>
             <p class="v-small">Same number, to the last decimal. Every lookup also reads the fee wallet straight from the coin's own account on Solana.</p>
           </div>
