@@ -187,6 +187,7 @@
     const ex = e.target.closest('[data-ca]');
     if (ex && !e.metaKey && !e.ctrlKey) { e.preventDefault(); input.value = ex.dataset.ca; run(ex.dataset.ca); return; }
     if (e.target.closest('[data-share]')) navigator.clipboard.writeText(location.href).then(() => toast('Link copied'));
+    if (e.target.closest('[data-alerts]')) { e.preventDefault(); if (canNotify() && Notification.permission === 'default') Notification.requestPermission().then(pm => { hitlog('watch', 'alerts-' + pm); showWatch(true); if (pm === 'granted') toast('Alerts on. Keep a DevBag tab open and we will tell you when a dev sells.'); }); else if (canNotify() && Notification.permission === 'denied') toast('Your browser blocked alerts for this site. Allow them in the site settings.'); return; }
     const wb = e.target.closest('[data-watch]');
     if (wb) { toggleWatch(wb); return; }
     if (e.target.closest('[data-save]')) openShare();
@@ -238,32 +239,65 @@
   const setWatch = l => { try { localStorage.setItem(WK, JSON.stringify(l.slice(0, 30))); } catch {} };
   const isWatched = m => getWatch().some(x => x.mint === m);
   const STAR = on => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
-  const watchBtn = d => `<button type="button" class="btn watch${isWatched(d.mint) ? ' on' : ''}" data-watch="${esc(d.mint)}" data-wname="${esc(d.name)}" data-wsym="${esc(d.symbol)}" aria-pressed="${isWatched(d.mint)}">${STAR(isWatched(d.mint))}<span>${isWatched(d.mint) ? 'Watching' : 'Watch'}</span></button>`;
+  const watchBtn = d => `<button type="button" class="btn watch${isWatched(d.mint) ? ' on' : ''}" data-watch="${esc(d.mint)}" data-wname="${esc(d.name)}" data-wsym="${esc(d.symbol)}" data-wdev="${d.safety && d.safety.devNowPct != null ? d.safety.devNowPct : ''}" data-wcash="${(d.cashOuts || []).reduce((a, c) => Math.max(a, +c.t || 0), 0)}" aria-pressed="${isWatched(d.mint)}">${STAR(isWatched(d.mint))}<span>${isWatched(d.mint) ? 'Watching' : 'Watch'}</span></button>`;
   function toggleWatch(btn) {
     const m = btn.dataset.watch, l = getWatch(), on = !l.some(x => x.mint === m);
-    setWatch(on ? [{ mint: m, name: btn.dataset.wname, symbol: btn.dataset.wsym, at: Date.now() }, ...l] : l.filter(x => x.mint !== m));
+    const num = v => v === '' || v == null ? null : +v;
+    setWatch(on ? [{ mint: m, name: btn.dataset.wname, symbol: btn.dataset.wsym, at: Date.now(), devPct: num(btn.dataset.wdev), cashTs: num(btn.dataset.wcash) }, ...l] : l.filter(x => x.mint !== m));
     hitlog('watch', on ? 'on' : 'off');
     btn.classList.toggle('on', on); btn.setAttribute('aria-pressed', on); btn.innerHTML = `${STAR(on)}<span>${on ? 'Watching' : 'Watch'}</span>`;
-    toast(on ? 'Added to your watchlist. It shows on the home page.' : 'Removed from your watchlist.');
+    toast(on ? (canNotify() && Notification.permission !== 'granted' ? 'Watching. Turn on alerts on the home page to hear when the dev sells.' : 'Watching. We will tell you if the dev sells or cashes out.') : 'Removed from your watchlist.');
     showWatch();
   }
-  async function showWatch() {
+  // Dev-sell alerts: the server re-reads each watched coin's dev balance and fee cash-outs every ~10 minutes; this device
+  // compares them with what it saw last. Alerts show while a DevBag tab is open (no push server yet).
+  const canNotify = () => 'Notification' in window;
+  const BELL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9zM10 19a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+  function alertsFrom(l, by) {
+    const out = []; let changed = false;
+    for (const x of l) {
+      const c = by.get(x.mint); if (!c || !c.dev_checked) continue;
+      const nm = x.name || c.name || short(x.mint);
+      if (c.dev_pct != null) {
+        if (x.devPct == null || c.dev_pct > x.devPct) { x.devPct = c.dev_pct; changed = true; }
+        else if (x.devPct - c.dev_pct >= 0.25) { out.push({ x, t: `${nm}: the dev just sold ${pctF(x.devPct - c.dev_pct)} of the supply`, b: `The launch wallet now holds ${pctF(c.dev_pct)}.` }); x.devPct = c.dev_pct; x.sold = Date.now(); changed = true; }
+      }
+      if (c.last_cash_ts) {
+        if (x.cashTs == null) { x.cashTs = c.last_cash_ts; changed = true; }
+        else if (c.last_cash_ts > x.cashTs) { out.push({ x, t: `${nm}: the fee wallet just cashed out`, b: "Creator fees were collected from this coin's fee wallet." }); x.cashTs = c.last_cash_ts; x.cashed = Date.now(); changed = true; }
+      }
+    }
+    if (changed) setWatch(l);
+    return out;
+  }
+  function fire(a) {
+    toast(a.t);
+    if (canNotify() && Notification.permission === 'granted') {
+      try { const n = new Notification(a.t, { body: a.b, icon: `https://images.pump.fun/coin-image/${a.x.mint}?variant=86x86`, tag: a.x.mint }); n.onclick = () => { window.focus(); run(a.x.mint); n.close(); }; } catch {}
+    }
+  }
+  async function showWatch(quiet) {
     const el = $('#watch'); if (!el) return;
     const l = getWatch();
     if (!l.length) { el.hidden = true; el.innerHTML = ''; return; }
-    const base = new Map(l.map(x => [x.mint, x]));
+    const DAY = 864e5, now = Date.now();
     const row = (x, c) => {
       const delta = c && c.prev_sol != null ? c.fee_sol - c.prev_sol : null, who = c && c.recipient === 'holders' ? 'holders got' : 'dev made';
-      return `<a class="wc" href="${linkFor(x.mint)}" data-ca="${esc(x.mint)}">${img(x.mint, 'av')}<span class="wc-t"><b>${esc(x.name || short(x.mint))}</b><em>${c ? `${usd(c.mcap_usd)} mcap` : `$${esc(x.symbol || '')}`}</em></span>${c && c.fee_sol > 0 ? `<span class="wc-v"><b class="${c.recipient === 'holders' ? 'hold' : ''}">${solFmt(c.fee_sol, c.fee_sol >= 100 ? 0 : 1)} SOL</b><em>${delta > 0.05 ? `+${solFmt(delta, delta >= 100 ? 0 : 1)} today` : who}</em></span>` : ''}</a>`;
+      const flag = x.sold > now - DAY ? '<i class="wc-f red">Dev sold</i>' : x.cashed > now - DAY ? '<i class="wc-f amber">Fees cashed out</i>' : c && c.dev_pct != null && c.dev_launch_pct > 0.05 && c.dev_pct < c.dev_launch_pct * 0.1 ? '<i class="wc-f red">Dev sold out</i>' : '';
+      return `<a class="wc" href="${linkFor(x.mint)}" data-ca="${esc(x.mint)}">${img(x.mint, 'av')}<span class="wc-t"><b>${esc(x.name || short(x.mint))}</b><em>${c ? `${usd(c.mcap_usd)} mcap` : `$${esc(x.symbol || '')}`}</em>${flag}</span>${c && c.fee_sol > 0 ? `<span class="wc-v"><b class="${c.recipient === 'holders' ? 'hold' : ''}">${solFmt(c.fee_sol, c.fee_sol >= 100 ? 0 : 1)} SOL</b><em>${delta > 0.05 ? `+${solFmt(delta, delta >= 100 ? 0 : 1)} today` : who}</em></span>` : ''}</a>`;
     };
+    const head = () => `<div class="wl-h">${STAR(true)}<span>Watching</span><small>${l.length}</small>${canNotify() ? `<button type="button" class="wl-al${Notification.permission === 'granted' ? ' on' : ''}" data-alerts title="Alerts show while DevBag is open in a tab">${BELL}<span>${Notification.permission === 'granted' ? 'Alerts on' : Notification.permission === 'denied' ? 'Alerts blocked' : 'Turn on alerts'}</span></button>` : ''}</div>`;
     el.hidden = false;
-    el.innerHTML = `<div class="wl-h">${STAR(true)}<span>Watching</span><small>${l.length}</small></div><div class="wl-row">${l.map(x => row(x, null)).join('')}</div>`;
+    if (!quiet || !el.querySelector('.wl-row')) el.innerHTML = `${head()}<div class="wl-row">${l.map(x => row(x, null)).join('')}</div>`;
     try {
       const { data } = await getJSON(`/api/watch?m=${l.map(x => x.mint).join(',')}`);
       const by = new Map((data.coins || []).map(c => [c.mint, c]));
-      el.querySelector('.wl-row').innerHTML = l.map(x => row(x, by.get(x.mint))).join('');
+      alertsFrom(l, by).forEach(fire);
+      el.innerHTML = `${head()}<div class="wl-row">${l.map(x => row(x, by.get(x.mint))).join('')}</div>`;
     } catch {}
   }
+  setInterval(() => { if (!document.hidden && getWatch().length) showWatch(true); }, 90e3);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && getWatch().length) showWatch(true); });
 
   // ---------- lookup ----------
   async function run(raw, fromHistory) {
