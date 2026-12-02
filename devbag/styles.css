@@ -1092,3 +1092,27 @@ a.er:hover { background: oklch(1 0 0 / .04); }
 /* v16f */
 .sx-sum { flex-wrap: wrap; row-gap: 8px; }
 .sx-sum b, .sx-red { white-space: nowrap; }
+
+/* v17: app feel on phones. No double-tap zoom; inputs at 16px so iOS never zooms in on focus. */
+html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+@media (max-width: 760px) {
+  input, select, textarea, .search input, .ex-search input { font-size: 16px !important; }
+  .search input::placeholder { font-size: 15px; }
+}
+
+/* v17b: money-flow labels fit; track record explained */
+@media (min-width: 961px) { .mf-link { flex-basis: 96px; } }
+.mf-link span { padding: 0 6px; }
+.tk-v { margin: 10px 0 0; font-size: 14.5px; line-height: 1.5; color: var(--muted); text-wrap: pretty; }
+.tk-v b { color: var(--ink); font-weight: 600; } .tk-v b.good { color: var(--mint); } .tk-v b.bad { color: oklch(0.8 0.13 25); }
+.tk-strip { padding-right: 46px; margin-top: 22px; }
+.tk-line { background: repeating-linear-gradient(90deg, oklch(1 0 0 / .10) 0 3px, transparent 3px 7px); }
+.tk-line.dead { background: repeating-linear-gradient(90deg, oklch(0.7 0.18 25 / .6) 0 4px, transparent 4px 8px); }
+.tk-line em { right: -2px; bottom: -6px; color: var(--faint); }
+.tk-line.dead em { color: oklch(0.78 0.12 25); }
+.tk-cap { margin: 10px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--faint); }
+.tk-key { margin-top: 8px; }
+.tk-key i.dead { height: 0; border-radius: 0; border-top: 2px dashed oklch(0.7 0.18 25 / .7); background: none; vertical-align: middle; }
+.tk-s b small { font-size: 12px; }
+/* v17c: the fee chart fills its card instead of floating at the bottom */
+.c-days .fx { flex: 1; min-height: 170px; margin-top: 16px; }

@@ -359,15 +359,25 @@
     const cs = (coins || []).filter(c => c.athMcapUsd > 0).sort((a, b) => (a.created || 0) - (b.created || 0)).slice(-40);
     const top = Math.max(...cs.map(c => c.athMcapUsd), 1e5), lo = 3, span = Math.log10(top) - lo;
     const hy = v => Math.max(2, Math.min(100, (Math.log10(Math.max(v, 1e3)) - lo) / span * 100));
+    const n = sl.sampled, g = sl.graduated, dead = sl.underTenK, many = sl.launched >= 8 && sl.spanDays && sl.spanDays <= 30;
+    // one plain sentence first: what kind of launcher is this?
+    const verdict = n < 2 ? 'This is the only coin we found from this wallet. No history to judge yet.'
+      : dead / n >= 0.6 ? `<b class="bad">${dead} of ${n} coins never passed $10k.</b> Most of what this wallet launches goes nowhere.`
+      : g / n >= 0.5 ? `<b class="good">${g} of ${n} coins graduated.</b> This wallet's coins usually catch on.`
+      : `<b>Mixed record:</b> ${g} of ${n} graduated and ${dead} never passed $10k.`;
+    const tail = many ? ` It launched ${sl.launched.toLocaleString('en-US')}${sl.countIsMinimum ? '+' : ''} coins in ${sl.spanDays} days.` : '';
+    const ticks = [1e4, 1e5, 1e6, 1e7, 1e8].filter(v => v <= top * 1.05);
+    const tl = v => v >= 1e6 ? `$${v / 1e6}M` : `$${v / 1e3}k`;
     const strip = cs.length >= 2 ? `<div class="tk-strip" role="img" aria-label="Peak market cap of each coin this wallet launched">
-        <div class="tk-line" style="--y:${hy(1e4).toFixed(1)}%"><em>$10k</em></div>
-        ${cs.map(c => `<a class="tk-c${c.graduated ? ' g' : ''}${c.mint === cur ? ' cur' : ''}" href="${linkFor(c.mint)}" data-ca="${esc(c.mint)}" style="--h:${hy(c.athMcapUsd).toFixed(1)}%" data-tip="${esc(c.name)} · ${usd(c.athMcapUsd)} peak${c.graduated ? ' · graduated' : ''}"></a>`).join('')}</div>
-      <div class="tk-key"><span><i class="g"></i>Graduated</span><span><i></i>Never graduated</span><span><i class="cur"></i>This coin</span></div>` : '';
+        ${ticks.map(v => `<div class="tk-line${v === 1e4 ? ' dead' : ''}" style="--y:${hy(v).toFixed(1)}%"><em>${tl(v)}</em></div>`).join('')}
+        ${cs.map(c => `<a class="tk-c${c.graduated ? ' g' : ''}${c.mint === cur ? ' cur' : ''}" href="${linkFor(c.mint)}" data-ca="${esc(c.mint)}" style="--h:${hy(c.athMcapUsd).toFixed(1)}%" data-tip="${esc(c.name)} · peaked at ${usd(c.athMcapUsd)}${c.graduated ? ' · graduated' : ''}"></a>`).join('')}</div>
+      <p class="tk-cap">Each bar is one coin it launched, oldest to newest. The taller the bar, the higher that coin's market cap peaked. Tap one to check it.</p>
+      <div class="tk-key"><span><i class="g"></i>Graduated</span><span><i></i>Never graduated</span><span><i class="cur"></i>This coin</span><span><i class="dead"></i>$10k line</span></div>` : '';
     const st = (k, v, tone) => `<div class="tk-s ${tone || ''}"><b>${v}</b><span>${k}</span></div>`;
-    const gradR = sl.sampled ? sl.graduated / sl.sampled : 0, lowR = sl.sampled ? sl.underTenK / sl.sampled : 0;
-    return `<div class="tk-h"><h3>Launch wallet's track record</h3><span>${sl.launched.toLocaleString('en-US')}${sl.countIsMinimum ? '+' : ''} coin${sl.launched === 1 ? '' : 's'}${sl.spanDays ? ` in ${sl.spanDays} day${sl.spanDays === 1 ? '' : 's'}` : ''}</span></div>
+    return `<div class="tk-h"><h3>Launch wallet's track record</h3><span>${sl.launched.toLocaleString('en-US')}${sl.countIsMinimum ? '+' : ''} coin${sl.launched === 1 ? '' : 's'}</span></div>
+      <p class="tk-v">${verdict}${tail}</p>
       ${strip}
-      <div class="tk-stats">${st('graduated', `${sl.graduated}<small>/${sl.sampled}</small>`, gradR >= 0.5 ? 'good' : '')}${st('stayed under $10k', `${sl.underTenK}<small>/${sl.sampled}</small>`, lowR >= 0.5 ? 'bad' : '')}${st('best peak', usd(sl.bestAthUsd))}</div>`;
+      <div class="tk-stats">${st('graduated', `${g}<small> of ${n}</small>`, n && g / n >= 0.5 ? 'good' : '')}${st('never passed $10k', `${dead}<small> of ${n}</small>`, n && dead / n >= 0.5 ? 'bad' : '')}${st('best peak', usd(sl.bestAthUsd))}</div>`;
   }
   // Quick safety checks: the things traders look up first (did the dev sell, can supply change, who holds it)
   const CK = { ok: '<svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -474,7 +484,7 @@
     else if (rcp === 'none') parts.push(link('fees'), node(ic('fee'), 'Creator fee', 'None', 'launched before creator fees'));
     else if (rcp === 'shared-unknown' || rcp === 'shared') { const sh = d.shares || d.shareholders; parts.push(link('fees', true), node(ic('people'), 'Fee sharing', `${sh.length} wallet${sh.length > 1 ? 's' : ''}`, sh.slice(0, 2).map(x => `${short(x.wallet)} ${x.pct}%`).join(' · '), true)); }
     else if (d.feeReceiver) {
-      parts.push(link(`${solFmt(e.thisCoinSol, 1)} SOL`, true), node(ic('fee'), split ? 'Separate fee wallet' : 'Fee wallet (the launcher)', walletV(d.feeReceiver), `${solFmt(e.allCoinsSol, 1)} SOL from all its coins`, true));
+      parts.push(link(`${solFmt(e.thisCoinSol, e.thisCoinSol >= 100 ? 0 : 1)} SOL`, true), node(ic('fee'), split ? 'Separate fee wallet' : 'Fee wallet (the launcher)', walletV(d.feeReceiver), `${solFmt(e.allCoinsSol, 1)} SOL from all its coins`, true));
       if (cashIn.length) parts.push(link('cashed out'), node(ic('out'), 'Cash-outs since launch', `${cashIn.length} time${cashIn.length > 1 ? 's' : ''}`, `${solFmt(cashIn.reduce((a, c) => a + c.sol, 0), 1)} SOL out (all its coins)`));
     }
     const flow = `<div class="card c-flow"><h3>Where the money goes</h3><div class="mflow">${parts.join('')}</div>
