@@ -335,23 +335,40 @@
     if (!daily || !daily.length) return '';
     const ds = daily.slice().sort((a, b) => a.day.localeCompare(b.day)).slice(-30);
     const tot = ds.reduce((a, d) => a + d.sol, 0) || 1, max = Math.max(...ds.map(d => d.sol));
-    if (ds.length <= 8) {
+    if (ds.length < 3) {
       // tiny days (under 1% of the total) fold into one row so the real story stays readable
       const big = ds.filter(d => d.sol / tot >= 0.01), small = ds.filter(d => d.sol / tot < 0.01), sSum = small.reduce((a, d) => a + d.sol, 0);
       const row = (label, v) => `<div class="day"><span>${label}</span><i><b style="width:${Math.max(2, v / max * 100)}%"></b></i><em>${solFmt(v)} SOL · ${v / tot < 0.01 ? '<1' : Math.round(v / tot * 100)}%</em></div>`;
-      return `<div class="days" role="img" aria-label="Fees per day">${big.map(d => row(dayS(d.day + 'T00:00:00Z'), d.sol)).join('')}${small.length ? row(`${small.length} other day${small.length > 1 ? 's' : ''}`, sSum) : ''}</div>`;
+      return `<div class="fx-sum"><b>${solFmt(tot, tot >= 100 ? 0 : 1)} SOL</b><span>over ${ds.length} day${ds.length > 1 ? 's' : ''} with fees</span></div><div class="days" role="img" aria-label="Fees per day">${big.map(d => row(dayS(d.day + 'T00:00:00Z'), d.sol)).join('')}${small.length ? row(`${small.length} other day${small.length > 1 ? 's' : ''}`, sSum) : ''}</div>`;
     }
-    const bars = ds.map((d, i) => `<div class="b" style="--h:${Math.max(3, (d.sol / max) * 100)}%;--i:${i}" data-tip="${dayS(d.day + 'T00:00:00Z')}: ${solFmt(d.sol)} SOL"></div>`).join('');
-    return `<div class="bars" role="img" aria-label="Fees earned per day">${bars}</div><div class="bars-x"><span>${dayS(ds[0].day + 'T00:00:00Z')}</span><span>Fees per day</span><span>${dayS(ds[ds.length - 1].day + 'T00:00:00Z')}</span></div>`;
+    const pk = ds.reduce((a, d, i) => d.sol > ds[a].sol ? i : a, 0), pkL = pk / (ds.length - 1) * 100;
+    const bars = ds.map((d, i) => `<div class="fx-b${i === pk ? ' pk' : ''}" style="--h:${Math.max(2, (d.sol / max) * 100)}%;--i:${i}" data-tip="${dayS(d.day + 'T00:00:00Z')} · ${solFmt(d.sol)} SOL"></div>`).join('');
+    const mid = ds[Math.floor(ds.length / 2)];
+    return `<div class="fx-sum"><b>${solFmt(tot, tot >= 100 ? 0 : 1)} SOL</b><span>over ${ds.length} days with fees</span></div>
+      <div class="fx" role="img" aria-label="Fees earned per day. Best day ${dayS(ds[pk].day + 'T00:00:00Z')} with ${solFmt(ds[pk].sol)} SOL">
+        <div class="fx-grid"><i><em>${solFmt(max, max >= 10 ? 0 : 1)}</em></i><i><em>${solFmt(max / 2, max >= 20 ? 0 : 1)}</em></i><i></i></div>
+        <div class="fx-pk" style="--x:${pkL.toFixed(1)}%">${ds[pk].sol / tot >= 0.6 ? `<b>${ds[pk].sol / tot >= 0.995 ? 'Nearly all of it' : Math.round(ds[pk].sol / tot * 100) + '% of it'}</b><span>on ${dayS(ds[pk].day + 'T00:00:00Z')}</span>` : `<b>${solFmt(ds[pk].sol, ds[pk].sol >= 10 ? 0 : 1)} SOL</b><span>best day · ${dayS(ds[pk].day + 'T00:00:00Z')}</span>`}</div>
+        <div class="fx-bars">${bars}</div></div>
+      <div class="fx-x"><span>${dayS(ds[0].day + 'T00:00:00Z')}</span><span>${dayS(mid.day + 'T00:00:00Z')}</span><span>${dayS(ds[ds.length - 1].day + 'T00:00:00Z')}</span></div>`;
   }
 
   const sev = { devbuy: 'red', bundle: 'red', bundlers: 'red', serial: 'amber', devbag: 'amber', top10: 'amber', split: 'sky', mode: 'sky', shared: 'amber' };
 
-  const track = sl => sl ? `<div class="track"><h3>Launch wallet's track record</h3>
-      <div class="tr-r"><span>Coins launched</span><b>${sl.countIsMinimum ? '' : ''}${sl.launched.toLocaleString('en-US')}${sl.countIsMinimum ? '+' : ''}</b></div>
-      <div class="tr-r"><span>Graduated</span><b>${sl.graduated} of the last ${sl.sampled}</b></div>
-      <div class="tr-r"><span>Never passed $10k</span><b>${sl.underTenK} of ${sl.sampled}</b></div>
-      <div class="tr-r"><span>Best peak</span><b>${usd(sl.bestAthUsd)}</b></div></div>` : '';
+  function track(sl, coins, cur) {
+    if (!sl) return '';
+    const cs = (coins || []).filter(c => c.athMcapUsd > 0).sort((a, b) => (a.created || 0) - (b.created || 0)).slice(-40);
+    const top = Math.max(...cs.map(c => c.athMcapUsd), 1e5), lo = 3, span = Math.log10(top) - lo;
+    const hy = v => Math.max(2, Math.min(100, (Math.log10(Math.max(v, 1e3)) - lo) / span * 100));
+    const strip = cs.length >= 2 ? `<div class="tk-strip" role="img" aria-label="Peak market cap of each coin this wallet launched">
+        <div class="tk-line" style="--y:${hy(1e4).toFixed(1)}%"><em>$10k</em></div>
+        ${cs.map(c => `<a class="tk-c${c.graduated ? ' g' : ''}${c.mint === cur ? ' cur' : ''}" href="${linkFor(c.mint)}" data-ca="${esc(c.mint)}" style="--h:${hy(c.athMcapUsd).toFixed(1)}%" data-tip="${esc(c.name)} · ${usd(c.athMcapUsd)} peak${c.graduated ? ' · graduated' : ''}"></a>`).join('')}</div>
+      <div class="tk-key"><span><i class="g"></i>Graduated</span><span><i></i>Never graduated</span><span><i class="cur"></i>This coin</span></div>` : '';
+    const st = (k, v, tone) => `<div class="tk-s ${tone || ''}"><b>${v}</b><span>${k}</span></div>`;
+    const gradR = sl.sampled ? sl.graduated / sl.sampled : 0, lowR = sl.sampled ? sl.underTenK / sl.sampled : 0;
+    return `<div class="tk-h"><h3>Launch wallet's track record</h3><span>${sl.launched.toLocaleString('en-US')}${sl.countIsMinimum ? '+' : ''} coin${sl.launched === 1 ? '' : 's'}${sl.spanDays ? ` in ${sl.spanDays} day${sl.spanDays === 1 ? '' : 's'}` : ''}</span></div>
+      ${strip}
+      <div class="tk-stats">${st('graduated', `${sl.graduated}<small>/${sl.sampled}</small>`, gradR >= 0.5 ? 'good' : '')}${st('stayed under $10k', `${sl.underTenK}<small>/${sl.sampled}</small>`, lowR >= 0.5 ? 'bad' : '')}${st('best peak', usd(sl.bestAthUsd))}</div>`;
+  }
   // Quick safety checks: the things traders look up first (did the dev sell, can supply change, who holds it)
   const CK = { ok: '<svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     warn: '<svg viewBox="0 0 24 24"><path d="M12 7v6M12 17v.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>',
@@ -359,19 +376,36 @@
     info: '<svg viewBox="0 0 24 24"><path d="M12 11v6M12 7v.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>' };
   const pctF = v => v == null ? '?' : v >= 10 ? v.toFixed(0) + '%' : v >= 0.1 ? v.toFixed(1) + '%' : v > 0 ? '<0.1%' : '0%';
   const devState = d => { const now = d.safety && d.safety.devNowPct, L = d.launch ? d.launch.devPct : 0; if (now == null) return null; return { now, L, sold: L > 0.05 && now < L * 0.1 }; };
-  function checks(d) {
-    const sf = d.safety || {}, h = d.holders || {}, L = d.launch ? d.launch.devPct : null, out = [];
-    const ck = (tone, k, v, em) => out.push(`<div class="chk ${tone}"><i>${CK[tone]}</i><div><span>${k}</span><b>${v}</b>${em ? `<em>${em}</em>` : ''}</div></div>`);
+  const LOCK = on => on ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 11V8a4 4 0 0 1 7.6-1.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'
+    : '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.5" fill="currentColor" fill-opacity=".16" stroke="currentColor" stroke-width="1.8"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
+  const SEVN = { red: 'High', amber: 'Watch', sky: 'Note' };
+  // Each meter runs from 0 to twice its 'bad' line, so small holdings still show; the right end is labelled.
+  function safetyCard(d, ws) {
+    const sf = d.safety || {}, h = d.holders || {}, L = d.launch ? d.launch.devPct : null, tones = [];
+    const meter = (k, v, warnAt, badAt, em, ghost) => {
+      const tone = v >= badAt ? 'bad' : v >= warnAt ? 'warn' : 'ok', MAX = badAt * 2, x = n => Math.min(100, n / MAX * 100).toFixed(2); tones.push(tone);
+      return `<div class="sx-m ${tone}"><div class="sx-mh"><span>${k}</span><b>${pctF(v)}</b></div>
+        <div class="sx-tr" style="--w:${x(warnAt)}%;--b:${x(badAt)}%"><i class="sx-f" style="--v:${x(v)}%"></i>${ghost != null ? `<i class="sx-g" style="--v:${x(ghost)}%" title="${pctF(ghost)} at launch"></i>` : ''}</div>
+        <div class="sx-mf">${em ? `<em>${ghost != null ? '<i class="sx-gk"></i>' : ''}${em}</em>` : '<em></em>'}<small>${MAX}%</small></div></div>`;
+    };
+    const ms = [];
     if (sf.devNowPct != null) {
       const now = sf.devNowPct, sold = L > 0.05 && now < L * 0.1, some = L > 0.05 && !sold && now < L * 0.9;
-      ck(now >= 10 ? 'bad' : now >= 3 ? 'warn' : sold ? 'info' : 'ok', 'Dev holds now', pctF(now), sold ? `Dev sold: bought ${pctF(L)} at launch` : some ? `Sold part of the ${pctF(L)} bought at launch` : L > 0.05 ? `Still holding the ${pctF(L)} from launch` : 'Bought none in the launch');
+      ms.push(meter('Dev holds now', now, 3, 10, sold ? `Sold almost all of the <b>${pctF(L)}</b> bought at launch` : some ? `Down from <b>${pctF(L)}</b> at launch` : L > 0.05 ? `Still holding the ${pctF(L)} from launch` : 'Bought none in the launch', L > 0.05 && Math.abs(L - now) > 0.2 ? L : null));
     }
-    if (sf.mintAuth != null) ck(sf.mintAuth ? 'bad' : 'ok', 'Mint authority', sf.mintAuth ? 'Active' : 'Revoked', sf.mintAuth ? 'More tokens can be made' : 'No one can make more tokens');
-    if (sf.freezeAuth != null) ck(sf.freezeAuth ? 'bad' : 'ok', 'Freeze authority', sf.freezeAuth ? 'Active' : 'Revoked', sf.freezeAuth ? 'Wallets can be frozen' : 'No one can freeze wallets');
-    if (h.top10Pct != null) ck(h.top10Pct > 50 ? 'bad' : h.top10Pct > 30 ? 'warn' : 'ok', 'Top 10 wallets hold', pctF(h.top10Pct), d.graduated ? '' : 'Includes the bonding curve');
-    if (h.snipersPct != null) ck(h.snipersPct > 10 ? 'bad' : h.snipersPct > 3 ? 'warn' : 'ok', 'Snipers hold', pctF(h.snipersPct), 'Wallets that bought in the first blocks');
-    if (h.bundlersPct != null) ck(h.bundlersPct > 10 ? 'bad' : h.bundlersPct > 3 ? 'warn' : 'ok', 'Bundlers hold', pctF(h.bundlersPct), 'Wallets that bought together with the dev');
-    return out.length ? `<div class="checks">${out.join('')}</div>` : '';
+    if (h.top10Pct != null) ms.push(meter('Top 10 wallets', h.top10Pct, 30, 50, d.graduated ? '' : 'Includes the bonding curve'));
+    if (h.snipersPct != null) ms.push(meter('Snipers', h.snipersPct, 3, 10, 'Bought in the first blocks'));
+    if (h.bundlersPct != null) ms.push(meter('Bundlers', h.bundlersPct, 3, 10, 'Bought together with the dev'));
+    const locks = [];
+    const lock = (k, on, yes, no) => { tones.push(on ? 'bad' : 'ok'); locks.push(`<div class="sx-l ${on ? 'bad' : 'ok'}"><i>${LOCK(on)}</i><div><span>${k}</span><b>${on ? 'Active' : 'Revoked'}</b><em>${on ? yes : no}</em></div></div>`); };
+    if (sf.mintAuth != null) lock('Mint authority', sf.mintAuth, 'More tokens can be made', 'No one can make more');
+    if (sf.freezeAuth != null) lock('Freeze authority', sf.freezeAuth, 'Wallets can be frozen', 'No one can freeze wallets');
+    const okN = tones.filter(t => t === 'ok').length, nRed = ws.filter(w => (sev[w.id] || 'amber') === 'red').length;
+    const flags = ws.length ? `<ol class="sx-fl">${ws.map(w => { const v = sev[w.id] || 'amber'; return `<li class="${v}"><span class="sx-sev">${SEVN[v]}</span><p>${esc(w.text)}</p></li>`; }).join('')}</ol>` : '<p class="sx-clean">No red flags in the launch or the holders.</p>';
+    return `<div class="card c-safe">
+      <div class="sx-head"><h3>Safety checks</h3>${tones.length ? `<div class="sx-sum"><span class="sx-ticks">${tones.map(t => `<i class="${t}"></i>`).join('')}</span><b>${okN} of ${tones.length} checks clear</b>${nRed ? `<em class="sx-red">${nRed} high-risk flag${nRed > 1 ? 's' : ''}</em>` : ''}</div>` : ''}<span class="sx-live"><i></i>Live from Solana</span></div>
+      <div class="sx-body"><div class="sx-ms">${ms.join('')}</div>${locks.length ? `<div class="sx-ls">${locks.join('')}</div>` : ''}</div>
+      <div class="sx-fh"><h4>Red flags</h4><span class="count">${ws.length}</span></div>${flags}</div>`;
   }
   function renderCoin(d) {
     const e = d.earnings || {};
@@ -452,7 +486,7 @@
 
     // Layout (rows that always fill the width): header / earnings strip / big chart / flags grid / fees + track record / flow / coins
     const days = rcp === 'dev' ? barsHTML(e.daily) : '';
-    const tr = track(sl);
+    const tr = track(sl, d.devHistory?.launcher?.coins, d.mint);
     const pair = (days ? `<div class="card c-days"><h3>Fees per day</h3>${days}</div>` : '') + (tr ? `<div class="card c-track">${tr}</div>` : '');
     const pairCls = days && tr ? 'two' : 'one';
     out.innerHTML = `<div class="dash dash2">
@@ -463,7 +497,7 @@
         ${stats}
       </div>
       <div class="card c-chart"><div class="ch-head"><h3>Market cap</h3>${cashIn.length && rcp === 'dev' ? '<div class="legend"><span><i></i>Fee wallet cashed out (can include its other coins)</span></div>' : ''}</div><div id="chart" role="img" aria-label="Market cap chart for ${esc(d.name)}"></div>${d.market.burnedPct ? `<p class="note ch-note">${d.market.burnedPct}% of the supply was burned, so the chart uses today's supply. pump.fun's peak (${usd(d.market.athMcapUsd)}) uses the full 1B supply.</p>` : ''}</div>
-      <div class="card c-flags2"><div class="sc-head"><h3>Safety checks</h3><span class="note">Read from Solana and pump.fun just now</span></div>${checks(d)}<h4 class="fl-h">Red flags <span class="count">${ws.length}</span></h4>${ws.length ? `<ul class="flags fgrid">${ws.map(w => `<li class="flag ${sev[w.id] || 'amber'}">${esc(w.text)}</li>`).join('')}</ul>` : '<div class="clean">No red flags found in the launch or holders.</div>'}</div>
+      ${safetyCard(d, ws)}
       ${pair ? `<div class="pair ${pairCls}">${pair}</div>` : ''}
       ${flow}${coins}</div>`;
     out.hidden = false;
@@ -516,7 +550,7 @@
       autoSize: true,
       layout: { background: { color: 'transparent' }, textColor: 'rgb(150,156,176)', fontFamily: 'JetBrains Mono, monospace', attributionLogo: false },
       grid: { vertLines: { visible: false }, horzLines: { color: 'rgba(255,255,255,0.05)' } },
-      rightPriceScale: { borderVisible: false, mode: LightweightCharts.PriceScaleMode.Logarithmic },
+      rightPriceScale: { borderVisible: false, mode: LightweightCharts.PriceScaleMode.Logarithmic, scaleMargins: { top: 0.1, bottom: 0.06 } },
       timeScale: { borderVisible: false, timeVisible: true },
       crosshair: { vertLine: { labelBackgroundColor: '#262a3a' }, horzLine: { labelBackgroundColor: '#262a3a' } },
       handleScroll: false, handleScale: false,
