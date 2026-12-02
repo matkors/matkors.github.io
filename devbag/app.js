@@ -2,6 +2,8 @@
 (() => {
   const API = 'https://fee-receipts-api.dialbridge-booking-api.workers.dev';
   const $ = s => document.querySelector(s);
+  // first-party traffic counts (no cookies; see worker hit()). Skipped on the local preview.
+  const hitlog = (k, x) => { try { if (/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) return; const r = document.referrer ? new URL(document.referrer).host : null, q = new URLSearchParams(location.search); navigator.sendBeacon(API + '/api/hit', JSON.stringify({ k, p: location.pathname, r: r && r !== location.host ? r : null, s: q.get('utm_source') || q.get('ref') || null, x: x || null })); } catch {} };
   const form = $('#form'), input = $('#ca'), go = $('#go'), err = $('#err'), out = $('#result');
   const B58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -141,6 +143,7 @@
       if (e.target === dlg) { dlg.close(); return; }
       const b = e.target.closest('[data-sd]'); if (!b) return;
       const act = b.dataset.sd; if (act === 'close') { dlg.close(); return; }
+      hitlog('share', act);
       const blob = share.blob || (share.blob = await shareCard(share));
       if (act === 'dl') { downloadCard(blob); return; }
       if (act === 'copy') { toast(await copyCard(blob) ? 'Image copied' : 'Copy is blocked here. Use Download.'); return; }
@@ -239,6 +242,7 @@
   function toggleWatch(btn) {
     const m = btn.dataset.watch, l = getWatch(), on = !l.some(x => x.mint === m);
     setWatch(on ? [{ mint: m, name: btn.dataset.wname, symbol: btn.dataset.wsym, at: Date.now() }, ...l] : l.filter(x => x.mint !== m));
+    hitlog('watch', on ? 'on' : 'off');
     btn.classList.toggle('on', on); btn.setAttribute('aria-pressed', on); btn.innerHTML = `${STAR(on)}<span>${on ? 'Watching' : 'Watch'}</span>`;
     toast(on ? 'Added to your watchlist. It shows on the home page.' : 'Removed from your watchlist.');
     showWatch();
@@ -276,6 +280,7 @@
       const { ok, data } = await getJSON(`/api/lookup?ca=${encodeURIComponent(ca)}`);
       if (!ok || data.error) { out.hidden = true; out.innerHTML = ''; setError(data.error || 'Something went wrong. Try again.'); return; }
       if (data.kind === 'wallet') renderWallet(data); else renderCoin(data);
+      hitlog('check', data.kind);
       addRecent(ca, data.kind === 'wallet' ? 'Wallet ' + short(ca) : data.name);
     } catch {
       out.hidden = true; setError("Couldn't reach the server. Check your connection and try again.");
@@ -606,7 +611,9 @@
     snd.setAttribute('aria-label', on ? 'Mute' : 'Play with sound');
     if (on) { v.currentTime = 0; v.play().catch(() => {}); }
   });
+  hitlog('view');
   const shortC = new URLSearchParams(location.search).get('c');
+  if (shortC) hitlog('short');
   if (shortC && !new URLSearchParams(location.search).get('ca')) {
     getJSON(`/api/resolve?p=${encodeURIComponent(shortC)}`).then(({ data }) => { if (data && data.mint) { history.replaceState(null, '', linkFor(data.mint)); input.value = data.mint; run(data.mint, true); } else setError("That short link didn't match a coin. Paste the coin address instead."); }).catch(() => {});
   }

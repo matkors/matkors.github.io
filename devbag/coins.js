@@ -2,6 +2,8 @@
 (() => {
   const API = 'https://fee-receipts-api.dialbridge-booking-api.workers.dev';
   const $ = s => document.querySelector(s);
+  // first-party traffic counts (no cookies; see worker hit()). Skipped on the local preview.
+  const hitlog = (k, x) => { try { if (/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) return; const r = document.referrer ? new URL(document.referrer).host : null, q = new URLSearchParams(location.search); navigator.sendBeacon(API + '/api/hit', JSON.stringify({ k, p: location.pathname, r: r && r !== location.host ? r : null, s: q.get('utm_source') || q.get('ref') || null, x: x || null })); } catch {} };
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const usd = n => { n = Number(n || 0); if (n >= 1e9) return '$' + (n / 1e9).toFixed(2) + 'B'; if (n >= 1e6) return '$' + (n / 1e6).toFixed(2) + 'M'; if (n >= 1e4) return '$' + (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'K'; return '$' + Math.round(n).toLocaleString('en-US'); };
   const sol = n => { n = Number(n || 0); return n >= 100 ? Math.round(n).toLocaleString('en-US') : n >= 1 ? n.toFixed(1) : n > 0 ? n.toFixed(3) : '0'; };
@@ -81,4 +83,5 @@
   $('#more').addEventListener('click', () => load(true));
   addEventListener('scroll', () => $('#nav').classList.toggle('scrolled', scrollY > 8), { passive: true });
   sync(); load(false);
+  hitlog('view');
 })();
