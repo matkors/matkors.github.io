@@ -929,3 +929,28 @@ a.er:hover { background: oklch(1 0 0 / .04); }
   .er i { grid-column: 2 / -1; grid-row: 2; }
   .er em { min-width: 0; font-size: 13px; }
 }
+
+/* ---------- v14: share dialog ---------- */
+.btn .xi { width: 15px; height: 15px; margin-right: 7px; vertical-align: -2px; }
+.share-dlg { width: min(680px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 22px; border: 1px solid oklch(1 0 0 / .12); border-radius: 22px; background: oklch(0.17 0.015 268); color: var(--ink); box-shadow: 0 40px 120px oklch(0 0 0 / .6); }
+.share-dlg::backdrop { background: oklch(0.08 0.01 268 / .72); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.share-dlg[open] { animation: sdIn .35s var(--ease) both; }
+@keyframes sdIn { from { opacity: 0; transform: translateY(14px) scale(.98); } }
+.sd-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.sd-top h3 { margin: 0; font-size: 18px; }
+.sd-x { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: none; color: var(--muted); cursor: pointer; }
+.sd-x svg { width: 16px; height: 16px; }
+.sd-x:hover { color: var(--ink); background: oklch(1 0 0 / .06); }
+.sd-frame { position: relative; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: oklch(0.13 0.012 268); border: 1px solid var(--line); }
+.sd-card { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .35s var(--ease); }
+.share-dlg.ready .sd-card { opacity: 1; }
+.sd-wait { position: absolute; inset: 0; display: grid; place-items: center; font-size: 14px; color: var(--faint); }
+.share-dlg.ready .sd-wait { display: none; }
+.sd-main { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+.sd-main .btn { justify-content: center; padding: 13px 16px; font-size: 15px; }
+.sd-more { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.btn.ghost { background: none; border-color: transparent; color: var(--muted); padding: 8px 12px; font-size: 13.5px; }
+.btn.ghost:hover { color: var(--ink); background: oklch(1 0 0 / .05); }
+.sd-note { margin: 12px 2px 0; font-size: 13px; line-height: 1.5; color: var(--faint); }
+@media (max-width: 640px) { .share-dlg { padding: 16px; border-radius: 18px; } .sd-main { grid-template-columns: 1fr; } .sd-more .btn { flex: 1; } }
+.sd-more .btn { white-space: nowrap; }

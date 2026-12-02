@@ -32,6 +32,7 @@
   const imgUrl = mint => `https://images.pump.fun/coin-image/${mint}?variant=86x86`;
   const img = (mint, cls = '') => `<img class="${cls}" src="${imgUrl(esc(mint))}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ph'}))">`;
   const linkFor = ca => `${location.pathname}?ca=${ca}`;
+  const shortLink = ca => `${location.origin}${location.pathname}?c=${ca.slice(0, 8)}`;
   const toast = msg => { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; t.setAttribute('role', 'status'); document.body.appendChild(t); setTimeout(() => t.remove(), 1800); };
 
   async function getJSON(path) {
@@ -120,20 +121,51 @@
     g.fillStyle = MINT; g.font = '600 19px "JetBrains Mono"'; g.textAlign = 'right'; g.fillText('matviykorsunskiy.me/devbag', W - 64, 632); g.textAlign = 'left';
     return new Promise(res => c.toBlob(res, 'image/png'));
   }
-  // One click: phones open the share sheet with the card attached (pick X); computers copy the card and open X to paste it
-  async function postX(url) {
-    if (!share) return;
-    const touch = matchMedia('(pointer: coarse)').matches;
-    const blob = share.blob || (share.blob = await shareCard(share));
-    if (touch && navigator.canShare) {
-      const file = new File([blob], `devbag-${(share.file || 'coin').replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.png`, { type: 'image/png' });
-      if (navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text: share.text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
-    }
-    let copied = false;
-    try { if (navigator.clipboard && window.ClipboardItem) { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); copied = true; } } catch {}
-    window.open(url, '_blank', 'noopener');
-    toast(copied ? `Card copied. Press ${/Mac|iPhone|iPad/.test(navigator.platform) ? 'Cmd' : 'Ctrl'}+V in your post to add it.` : 'Opening X. Use "Share image" to add the card.');
+  // ---------- share dialog: post the card on X with or without the link, or save it ----------
+  // X can't take an image from another site, so: phones use the share sheet (image goes in as a photo); computers copy it to paste.
+  const touch = () => matchMedia('(pointer: coarse)').matches;
+  const cardFile = blob => new File([blob], `devbag-${(share.file || 'coin').replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.png`, { type: 'image/png' });
+  async function copyCard(blob) { try { if (navigator.clipboard && window.ClipboardItem) { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); return true; } } catch {} return false; }
+  function downloadCard(blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = cardFile(blob).name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+  let dlg = null;
+  function shareDialog() {
+    if (dlg) return dlg;
+    dlg = document.createElement('dialog'); dlg.className = 'share-dlg'; dlg.setAttribute('aria-labelledby', 'sd-h');
+    dlg.innerHTML = `<div class="sd-top"><h3 id="sd-h">Share this check</h3><button type="button" class="sd-x" data-sd="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+      <div class="sd-frame"><img class="sd-card" alt="The share card"><div class="sd-wait">Making the card…</div></div>
+      <div class="sd-main"><button type="button" class="btn primary" data-sd="img">${X_ICO}Post the image</button><button type="button" class="btn" data-sd="link">${X_ICO}Post with link</button></div>
+      <div class="sd-more"><button type="button" class="btn ghost" data-sd="dl">Download</button><button type="button" class="btn ghost" data-sd="copy">Copy image</button><button type="button" class="btn ghost" data-sd="copylink">Copy link</button></div>
+      <p class="sd-note"></p>`;
+    document.body.appendChild(dlg);
+    dlg.addEventListener('click', async e => {
+      if (e.target === dlg) { dlg.close(); return; }
+      const b = e.target.closest('[data-sd]'); if (!b) return;
+      const act = b.dataset.sd; if (act === 'close') { dlg.close(); return; }
+      const blob = share.blob || (share.blob = await shareCard(share));
+      if (act === 'dl') { downloadCard(blob); return; }
+      if (act === 'copy') { toast(await copyCard(blob) ? 'Image copied' : 'Copy is blocked here. Use Download.'); return; }
+      if (act === 'copylink') { navigator.clipboard.writeText(share.link).then(() => toast('Link copied')); return; }
+      const withLink = act === 'link';
+      if (touch() && navigator.canShare) {
+        const f = cardFile(blob);
+        if (navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], text: withLink ? `${share.post}\n\n${share.link}` : share.post }); return; } catch (err) { if (err.name === 'AbortError') return; } }
+      }
+      const copied = await copyCard(blob);
+      window.open(`https://x.com/intent/post?text=${encodeURIComponent(share.post)}${withLink ? `&url=${encodeURIComponent(share.link)}` : ''}`, '_blank', 'noopener');
+      toast(copied ? `Card copied. In X, press ${/Mac|iPhone|iPad/.test(navigator.platform) ? 'Cmd' : 'Ctrl'}+V to add it.` : 'X is open. Download the card and add it to your post.');
+    });
+    return dlg;
   }
+  async function openShare() {
+    if (!share) return;
+    const d = shareDialog(), img = d.querySelector('.sd-card');
+    d.querySelector('.sd-note').textContent = touch() ? 'Pick X in the share menu and the card goes in as a photo.' : "X doesn't let websites attach images, so we copy the card for you. When X opens, press Ctrl+V to add it.";
+    d.classList.remove('ready'); img.removeAttribute('src');
+    d.showModal();
+    const blob = share.blob || (share.blob = await shareCard(share));
+    img.src = URL.createObjectURL(blob); img.onload = () => d.classList.add('ready');
+  }
+  const X_ICO = '<svg class="xi" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.3L5.3 21H2.2l7.3-8.3L2 3h6.4l4.4 5.8zm-1.1 16.2h1.7L7.4 4.7H5.6z" fill="currentColor"/></svg>';
   const prepCard = () => { if (share && !share.blob) setTimeout(() => shareCard(share).then(b => { if (share) share.blob = b; }), 600); };
   async function saveImage() {
     if (!share) return;
@@ -154,9 +186,8 @@
     if (e.target.closest('[data-share]')) navigator.clipboard.writeText(location.href).then(() => toast('Link copied'));
     const wb = e.target.closest('[data-watch]');
     if (wb) { toggleWatch(wb); return; }
-    if (e.target.closest('[data-save]')) saveImage();
-    const px = e.target.closest('[data-post]');
-    if (px) postX(px.dataset.post);
+    if (e.target.closest('[data-save]')) openShare();
+    if (e.target.closest('[data-post]')) openShare();
     const more = e.target.closest('[data-more]');
     if (more) { document.querySelectorAll('.tiles [hidden]').forEach(r => r.hidden = false); more.remove(); }
     const sc = e.target.closest('[data-scroll]');
@@ -342,7 +373,7 @@
     const xText = rcp === 'dev' || rcp === 'shared' ? `The dev of $${d.symbol} made ${solFmt(e.thisCoinSol, 2)} SOL (${usd(e.thisCoinUsd)}) in creator fees from this coin.` : rcp === 'holders' ? `$${d.symbol} pays its fees to holders, not the dev.` : `What did the dev of $${d.symbol} make?`;
     const dsx = devState(d), xFull = xText + (dsx && dsx.sold ? ` The dev bought ${pctF(dsx.L)} at launch and now holds ${pctF(dsx.now)}.` : '');
     const xUrl = `https://x.com/intent/post?text=${encodeURIComponent(xFull)}&url=${encodeURIComponent(location.origin + linkFor(d.mint))}`;
-    share.text = `${xFull}\n\nCheck any coin: ${location.origin + linkFor(d.mint)}`; prepCard();
+    share.post = xFull; share.link = shortLink(d.mint); share.text = `${xFull}\n\n${share.link}`; prepCard();
 
     // Flags
     const ws = d.warnings || [];
@@ -389,7 +420,7 @@
       <div class="card c-head">${img(d.mint, 'ci')}<div><div class="c-title">${esc(d.name)}<span class="sym">$${esc(d.symbol)}</span></div><div class="c-tags">${tags}</div></div><div class="c-links">${linksAll}</div></div>
       <div class="card c-earn2">
         <div class="ce-main"><div class="label">${label}</div><div class="kpi"><b class="${cls}">${value}</b>${usdLine ? `<span>≈ ${usdLine}</span>` : ''}</div><p class="say">${say.join(' ')}</p>
-          <div class="actions"><button type="button" class="btn primary" data-post="${esc(xUrl)}">Post on X</button><button type="button" class="btn" data-save>Share image</button><button type="button" class="btn" data-share>Copy link</button></div></div>
+          <div class="actions"><button type="button" class="btn primary" data-post>${X_ICO}Post on X</button><button type="button" class="btn" data-save>Save image</button><button type="button" class="btn" data-share>Copy link</button></div></div>
         ${stats}
       </div>
       <div class="card c-chart"><div class="ch-head"><h3>Market cap</h3>${cashIn.length && rcp === 'dev' ? '<div class="legend"><span><i></i>Fee wallet cashed out (can include its other coins)</span></div>' : ''}</div><div id="chart" role="img" aria-label="Market cap chart for ${esc(d.name)}"></div>${d.market.burnedPct ? `<p class="note ch-note">${d.market.burnedPct}% of the supply was burned, so the chart uses today's supply. pump.fun's peak (${usd(d.market.athMcapUsd)}) uses the full 1B supply.</p>` : ''}</div>
@@ -410,7 +441,7 @@
     if (d.cashOuts.length) say.push(`It cashed out ${d.cashOuts.length}${d.cashOuts.length >= 50 ? '+' : ''} time${d.cashOuts.length > 1 ? 's' : ''}.`);
     share = { title: `Dev wallet ${short(d.wallet)}`, sub: sc ? `${sc.launched} coins launched` : 'pump.fun creator', label: 'Earned in creator fees, all coins', value: `${solFmt(e.allCoinsSol, 2)} SOL`, usd: `≈ ${usd(e.allCoinsUsd)}`, file: d.wallet.slice(0, 6) };
     const xUrl = `https://x.com/intent/post?text=${encodeURIComponent(`This dev wallet made ${solFmt(e.allCoinsSol, 1)} SOL (${usd(e.allCoinsUsd)}) in pump.fun creator fees${sc ? ` across ${sc.launched} coins` : ''}.`)}&url=${encodeURIComponent(location.origin + linkFor(d.wallet))}`;
-    share.chips = sc ? [['Coins launched', sc.launched.toLocaleString('en-US')], ['Graduated', `${sc.graduated}/${sc.sampled}`], ['Best peak', usd(sc.bestAthUsd)]] : []; share.text = `This dev wallet made ${solFmt(e.allCoinsSol, 1)} SOL in pump.fun creator fees.\n\n${location.origin + linkFor(d.wallet)}`; prepCard();
+    share.chips = sc ? [['Coins launched', sc.launched.toLocaleString('en-US')], ['Graduated', `${sc.graduated}/${sc.sampled}`], ['Best peak', usd(sc.bestAthUsd)]] : []; share.post = `This dev wallet made ${solFmt(e.allCoinsSol, 1)} SOL (${usd(e.allCoinsUsd)}) in pump.fun creator fees${sc ? ` across ${sc.launched.toLocaleString('en-US')} coins` : ''}.`; share.link = location.origin + linkFor(d.wallet); share.text = `${share.post}\n\n${share.link}`; prepCard();
     const maxE = Math.max(0.0001, ...top.map(c => c.earnedSol), rest);
     const rows = top.slice(0, 6).map(c => [c.name, c.earnedSol, c.mint]).concat(rest >= 0.01 ? [['Coins it didn\'t launch', rest, null]] : []);
     const flags = sc ? [sc.launched >= 10 ? { c: 'amber', t: `Serial launcher: ${sc.launched.toLocaleString('en-US')} coins${sc.sampled === sc.launched ? ` in ${sc.spanDays} days` : ''}.` } : null, sc.underTenK ? { c: 'amber', t: `${sc.underTenK} of the last ${sc.sampled} coins never passed $10k.` } : null, sc.graduated ? { c: 'sky', t: `${sc.graduated} of the last ${sc.sampled} graduated.` } : null].filter(Boolean) : [];
@@ -425,7 +456,7 @@
         <div class="c-links"><button type="button" class="btn" data-copy="${esc(d.wallet)}">Copy address</button><a class="btn" href="${solscan(d.wallet)}" target="_blank" rel="noopener">Solscan</a></div></div>
       <div class="card c-earn2">
         <div class="ce-main"><div class="label">Earned in creator fees, all coins</div><div class="kpi"><b>${solFmt(e.allCoinsSol, 2)} SOL</b><span>≈ ${usd(e.allCoinsUsd)}</span></div><p class="say">${say.join(' ')}</p>
-          <div class="actions"><button type="button" class="btn primary" data-post="${esc(xUrl)}">Post on X</button><button type="button" class="btn" data-save>Share image</button><button type="button" class="btn" data-share>Copy link</button></div></div>
+          <div class="actions"><button type="button" class="btn primary" data-post>${X_ICO}Post on X</button><button type="button" class="btn" data-save>Save image</button><button type="button" class="btn" data-share>Copy link</button></div></div>
         <div class="stats">${tiles.map(([k, v]) => `<div class="stat"><b>${v}</b><span>${k}</span></div>`).join('')}</div>
       </div>
       ${rows.length ? `<div class="card c-src"><h3>Where the fees came from</h3><div class="erows">${rows.map(([n, v, m]) => `${m ? `<a class="er" href="${linkFor(m)}" data-ca="${esc(m)}">${img(m, 'av')}` : `<div class="er"><span class="ph av"></span>`}<span class="er-n">${esc(n)}</span><i><b style="width:${Math.max(1.5, (v / maxE) * 100).toFixed(1)}%"></b></i><em>${solFmt(v)} SOL</em>${m ? '</a>' : '</div>'}`).join('')}</div></div>` : ''}
@@ -575,6 +606,10 @@
     snd.setAttribute('aria-label', on ? 'Mute' : 'Play with sound');
     if (on) { v.currentTime = 0; v.play().catch(() => {}); }
   });
+  const shortC = new URLSearchParams(location.search).get('c');
+  if (shortC && !new URLSearchParams(location.search).get('ca')) {
+    getJSON(`/api/resolve?p=${encodeURIComponent(shortC)}`).then(({ data }) => { if (data && data.mint) { history.replaceState(null, '', linkFor(data.mint)); input.value = data.mint; run(data.mint, true); } else setError("That short link didn't match a coin. Paste the coin address instead."); }).catch(() => {});
+  }
   const initial = new URLSearchParams(location.search).get('ca');
   if (initial) { input.value = initial; run(initial, true); }
 })();
