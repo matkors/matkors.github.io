@@ -213,15 +213,24 @@ ul.res b{color:var(--ink);font-weight:700}
 
 
 /* ============ 5. tools: a marquee that reacts to scroll speed ============ */
-.mqwrap{margin:6px 0 0;position:relative}
+/* Default: every tool wraps into plain rows, so none is cut off when nothing
+   moves. .anim (see section 2) turns the two rows into the marquee. */
+.mvnote{display:none}
+.mqwrap{
+  max-width:var(--max);margin:30px auto 0;padding-inline:var(--pad);
+  display:flex;flex-wrap:wrap;gap:12px;
+}
+.mq,.mqtrack{display:contents}
+.anim .mvnote{display:block}
+.anim .mqwrap{display:block;max-width:none;margin:6px 0 0;padding:0;position:relative}
 /* fade the ends so chips arrive and leave instead of popping */
-.mqwrap::before,.mqwrap::after{
+.anim .mqwrap::before,.anim .mqwrap::after{
   content:"";position:absolute;top:0;bottom:0;width:clamp(40px,9vw,130px);z-index:2;pointer-events:none;
 }
-.mqwrap::before{left:0;background:linear-gradient(90deg,var(--bg),transparent)}
-.mqwrap::after{right:0;background:linear-gradient(270deg,var(--bg),transparent)}
-.mq{overflow:hidden;padding:7px 0}
-.mqtrack{display:flex;gap:14px;width:max-content;will-change:transform}
+.anim .mqwrap::before{left:0;background:linear-gradient(90deg,var(--bg),transparent)}
+.anim .mqwrap::after{right:0;background:linear-gradient(270deg,var(--bg),transparent)}
+.anim .mq{display:block;overflow:hidden;padding:7px 0}
+.anim .mqtrack{display:flex;gap:14px;width:max-content;will-change:transform}
 .tool{
   display:inline-flex;align-items:center;gap:11px;flex:none;
   padding:13px 20px 13px 14px;border-radius:999px;
@@ -230,6 +239,16 @@ ul.res b{color:var(--ink);font-weight:700}
 }
 .tool img{width:26px;height:26px;object-fit:contain;flex:none}
 .tool.txt{padding-inline:20px;color:var(--soft);font-weight:500}
+html:not(.anim) .mqwrap{gap:10px}
+html:not(.anim) .tool{font-size:15px;gap:9px;padding:11px 16px 11px 12px}
+html:not(.anim) .tool.txt{padding-inline:16px;order:1}   /* logos first */
+html:not(.anim) .tool img{width:23px;height:23px}
+@media (max-width:560px){
+  html:not(.anim) .mqwrap{gap:9px}
+  html:not(.anim) .tool{font-size:14.5px;gap:8px;padding:9px 15px 9px 11px}
+  html:not(.anim) .tool.txt{padding-inline:15px}
+  html:not(.anim) .tool img{width:21px;height:21px}
+}
 
 .doing{
   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
@@ -434,7 +453,7 @@ ul.res b{color:var(--ink);font-weight:700}
 <section id="tools">
   <div class="wrap">
     <h2 class="shead">What I work with</h2>
-    <p class="ssub">Scroll and they move. Scroll faster and they move faster.</p>
+    <p class="ssub mvnote">Scroll and they move. Scroll faster and they move faster.</p>
   </div>
 
   <div class="mqwrap">
@@ -621,10 +640,11 @@ window.addEventListener('load', function () {
     buildMarquees();
 
     var rebuild;
-    window.addEventListener('resize', function () {
+    function onResize() {
       clearTimeout(rebuild);
       rebuild = setTimeout(buildMarquees, 220);
-    });
+    }
+    window.addEventListener('resize', onResize);
 
     if (rowTweens.length) {
       ScrollTrigger.create({
@@ -645,8 +665,16 @@ window.addEventListener('load', function () {
       });
     });
 
-    /* motion switched off while the page is open: back to the plain list */
-    return function () { root.classList.remove('anim'); };
+    /* motion switched off while the page is open: back to the plain lists */
+    return function () {
+      root.classList.remove('anim');
+      clearTimeout(rebuild);
+      window.removeEventListener('resize', onResize);
+      rowTweens.forEach(function (t) { t.kill(); });
+      gsap.utils.toArray('.mqtrack').forEach(function (track) {
+        track.innerHTML = track.dataset.unit;   // drop the repeated chips
+      });
+    };
   });
 });
 </script>
