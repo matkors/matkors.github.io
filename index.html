@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" class="no-js">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,7 +8,6 @@
 <meta property="og:title" content="Matviy Korsunskiy">
 <meta property="og:description" content="Lifecycle, CRM and AI systems built end to end.">
 <meta property="og:url" content="https://matviykorsunskiy.me">
-<script>document.documentElement.classList.replace('no-js','js')</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -82,15 +81,23 @@ a{color:inherit;text-decoration:none}
 
 /* ============ 2. the introduction, one sentence at a time ============ */
 .story{position:relative}
-.stage{min-height:100svh;display:flex;flex-direction:column;justify-content:center;padding-block:96px}
-/* with JS the sentences share one cell and cross-fade; without it they
-   stack and the whole paragraph reads as ordinary copy */
-.js .stage{display:grid;align-content:center;justify-items:start}
-.js .line{grid-area:1/1;margin:0}
+/* Default: a plain list of the four sentences. This is what people see with
+   reduced motion on (Windows "animation effects" off) or if GSAP never loads.
+   The script adds .anim only once the animation is really running, and only
+   then do the sentences share one cell and cross-fade. */
 .line{
-  font-size:clamp(28px,5vw,58px);font-weight:700;line-height:1.16;
-  letter-spacing:-.032em;color:var(--ink);margin:0 0 22px;
-  max-width:17ch;text-wrap:balance;
+  font-size:clamp(24px,3.5vw,42px);font-weight:700;line-height:1.2;
+  letter-spacing:-.032em;color:var(--ink);margin:0;
+  padding-block:clamp(22px,3vw,34px);border-top:1px solid var(--rule);
+  text-wrap:balance;
+}
+.line:first-child{border-top:0}
+.prog,.keep{visibility:hidden}
+.anim .prog,.anim .keep{visibility:visible}
+.anim .stage{min-height:100svh;display:grid;place-content:center;justify-items:start;padding-block:96px}
+.anim .line{
+  grid-area:1/1;padding:0;border:0;max-width:17ch;
+  font-size:clamp(28px,5vw,58px);line-height:1.16;
 }
 .line b{font-weight:700;color:var(--acc)}
 
@@ -114,7 +121,7 @@ a{color:inherit;text-decoration:none}
   .prog i{width:3px;height:26px}
   .prog i.on{width:3px;height:42px}
   .keep{left:var(--pad);bottom:44px;transform:none}
-  .js .stage{padding-left:44px}
+  .anim .stage{padding-left:44px}
 }
 
 /* ============ 3. recent projects ============ */
@@ -517,6 +524,8 @@ window.addEventListener('load', function () {
   gsap.registerPlugin(ScrollTrigger);
 
   gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', function () {
+    var root = document.documentElement;
+    root.classList.add('anim');   // see .line in the CSS
     var lines = gsap.utils.toArray('.line');
     var dots  = gsap.utils.toArray('.prog i');
 
@@ -635,6 +644,9 @@ window.addEventListener('load', function () {
         scrollTrigger: { trigger: '.bgrid', start: 'top 86%', once: true }
       });
     });
+
+    /* motion switched off while the page is open: back to the plain list */
+    return function () { root.classList.remove('anim'); };
   });
 });
 </script>
